@@ -199,8 +199,8 @@ db.auth.onAuthStateChange(() => {
   const panel = document.createElement("section");
   panel.hidden = true;
   panel.innerHTML = `
-    <h2>📦 商品管理</h2>
-    <button type="button" id="productBack">返回首頁</button>
+    <h2>📦 LINE商品訂貨｜商品設定</h2>
+    <button type="button" id="productBack">返回 LINE商品訂貨</button>
     <input id="productSearch" placeholder="搜尋商品名稱、編號、條碼">
     <h3>新增／修改商品</h3>
     <form id="productForm">
@@ -392,9 +392,10 @@ db.auth.onAuthStateChange(() => {
   el("productBack").onclick = () => {
     if (busy) return;
     panel.hidden = true;
-    menu.style.display = "grid";
-    test.hidden = false;
-    status.hidden = false;
+    menu.style.display = "none";
+    test.hidden = true;
+    status.hidden = true;
+    if (window.shopOpen) window.shopOpen("LINE商品訂貨");
   };
 
   const productButton = [...menu.querySelectorAll("button")]
@@ -467,7 +468,11 @@ db.auth.onAuthStateChange(() => {
 
     <p id="actMsg"></p>
     <hr>
-    <h3>活動清單</h3>
+    <div id="actListTabs" style="display:flex;gap:8px;margin-top:14px">
+      <button type="button" id="actCurrentTab">進行中活動</button>
+      <button type="button" id="actHistoryTab">歷史活動</button>
+    </div>
+    <h3 id="actListTitle">進行中活動</h3>
     <div id="actList"></div>
   `;
 
@@ -478,6 +483,7 @@ db.auth.onAuthStateChange(() => {
   const msg = el("actMsg");
   let editingId = null;
   let version = 0;
+  let activityView = "current";
 
   const labels = {
     Draft: "草稿",
@@ -511,12 +517,17 @@ db.auth.onAuthStateChange(() => {
       return;
     }
 
-    if (!data.length) {
-      list.textContent = "目前尚無團購活動";
+    const rows = data.filter(a => activityView === "history" ? a.status === "Closed" : a.status !== "Closed");
+    el("actListTitle").textContent = activityView === "history" ? "歷史活動" : "進行中活動";
+    el("actCurrentTab").style.opacity = activityView === "current" ? "1" : ".6";
+    el("actHistoryTab").style.opacity = activityView === "history" ? "1" : ".6";
+
+    if (!rows.length) {
+      list.textContent = activityView === "history" ? "目前尚無歷史活動" : "目前尚無進行中的團購活動";
       return;
     }
 
-    data.forEach(a => {
+    rows.forEach(a => {
       const card = document.createElement("div");
       card.style.cssText =
         "border:1px solid #ccd5cf;border-radius:12px;padding:15px;margin:12px 0";
@@ -532,9 +543,11 @@ db.auth.onAuthStateChange(() => {
       const state = document.createElement("p");
       state.textContent = labels[a.status] || a.status || "";
 
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+
       const edit = document.createElement("button");
       edit.textContent = "修改活動";
-
       edit.onclick = () => {
         editingId = a.id;
         el("actName").value = a.activity_name || "";
@@ -545,13 +558,47 @@ db.auth.onAuthStateChange(() => {
         msg.textContent = "";
         panel.scrollIntoView({ behavior: "smooth" });
       };
+      actions.append(edit);
 
-      card.append(title, date, state, edit);
+      if (a.status !== "Closed") {
+        const close = document.createElement("button");
+        close.type = "button";
+        close.textContent = "結束活動";
+        close.onclick = async () => {
+          if (!confirm("確認此活動已結束，而且客人都已取貨？\n結束後會移到「歷史活動」，資料不會刪除。")) return;
+          close.disabled = true;
+          const { error } = await db.from("activities").update({status:"Closed"}).eq("id",a.id);
+          if (error) { msg.textContent = "❌ 結束活動失敗：" + error.message; close.disabled = false; return; }
+          msg.textContent = "✅ 活動已移到歷史活動";
+          home.dispatchEvent(new Event("activities-updated"));
+          await loadActivities();
+        };
+        actions.append(close);
+      } else {
+        const reopen = document.createElement("button");
+        reopen.type = "button";
+        reopen.textContent = "恢復活動";
+        reopen.onclick = async () => {
+          if (!confirm("要把這個活動恢復到進行中嗎？")) return;
+          reopen.disabled = true;
+          const { error } = await db.from("activities").update({status:"Active"}).eq("id",a.id);
+          if (error) { msg.textContent = "❌ 恢復失敗：" + error.message; reopen.disabled = false; return; }
+          msg.textContent = "✅ 活動已恢復";
+          home.dispatchEvent(new Event("activities-updated"));
+          await loadActivities();
+        };
+        actions.append(reopen);
+      }
+
+      card.append(title, date, state, actions);
       list.appendChild(card);
     });
   }
 
   home.addEventListener("activities-updated", () => loadActivities());
+
+  el("actCurrentTab").onclick = () => { activityView = "current"; loadActivities(); };
+  el("actHistoryTab").onclick = () => { activityView = "history"; loadActivities(); };
 
   el("actForm").onsubmit = async e => {
     e.preventDefault();
@@ -625,6 +672,7 @@ db.auth.onAuthStateChange(() => {
     hiddenItems.forEach(node => node.hidden = true);
 
     panel.hidden = false;
+    activityView = "current";
     clearForm();
     loadActivities();
   };
@@ -2994,7 +3042,7 @@ function go(name,source,b){
 }
 function group(label,entries){if(label){const h=document.createElement('small');h.textContent=label;items.append(h);}for(const [name,src] of entries){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>go(name,src,b);items.append(b);buttons.push(b);}}
 const find=t=>original.find(b=>b.textContent.includes(t));
-group('',[['首頁',null]]);group('團購管理',['商品管理','團購活動','喊單匯入','客人訂單'].map(t=>[t,find(t)]));group('訂貨管理',[['LINE商品訂貨',null],['門市自用品',null]]);group('到貨與出貨',['到貨管理','標籤列印','出貨核對','條碼結帳'].map(t=>[t,find(t)]));
+group('',[['首頁',null]]);group('團購管理',['團購活動','喊單匯入','客人訂單'].map(t=>[t,find(t)]));group('訂貨管理',[['LINE商品訂貨',null],['門市自用品',null]]);group('到貨與出貨',['到貨管理','標籤列印','出貨核對','條碼結帳'].map(t=>[t,find(t)]));
 for(const id of ['productBack','actBack'])document.getElementById(id).addEventListener('click',()=>{current='';buttons.forEach(b=>b.classList.remove('active'));});
 const quick=document.getElementById('quickActivity');const details=[...quick.querySelectorAll(':scope > details')];const tabs=document.createElement('div');tabs.id='activityTabs';quick.querySelector('h2').after(tabs);
 const names=['活動資訊','活動商品','優惠設定'];const tb=names.map((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>select(i);tabs.append(b);return b;});function select(i){details.forEach((d,j)=>{d.hidden=i!==j;d.open=true;});tb.forEach((b,j)=>b.classList.toggle('active',i===j));}select(0);
@@ -3005,7 +3053,7 @@ const sync=()=>{nav.hidden=home.hidden;shell.style.display=home.hidden?'none':''
 </script><script>
 (()=>{
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const panel=document.createElement('section');panel.hidden=true;home.insertBefore(panel,logoutButton);let uid,rev,state,mode,area='',tab='盤點',lineSubTab='line-default',dirty=false,busy=false,flash='';
+const panel=document.createElement('section');panel.id='shopPanel';panel.hidden=true;home.insertBefore(panel,logoutButton);let uid,rev,state,mode,area='',tab='盤點',lineSubTab='line-default',dirty=false,busy=false,flash='';
 const fresh=()=>({areas:['倉庫','冷凍區','櫃檯'],items:[],history:[],freq:{},quant:{},confirmed:{},lineTabs:[{id:'line-default',name:'未分類',freq:{type:'每天'}}],lineProductTab:{}});
 function normalizeLineTabs(){
   if(!Array.isArray(state.lineTabs)||!state.lineTabs.length)state.lineTabs=[{id:'line-default',name:'未分類',freq:{type:'每天'}}];
@@ -3038,6 +3086,16 @@ function base(){
     b.onclick=()=>{tab=key;render();};
     $('shopTabs').append(b);
   }
+  const manage=document.createElement('button');
+  manage.textContent='商品設定';
+  manage.onclick=()=>{
+    if(dirty&&!confirm('尚未儲存目前訂貨數量，確定前往商品設定？'))return;
+    dirty=false;
+    panel.hidden=true;
+    const legacy=[...menu.querySelectorAll('button')].find(b=>b.textContent.includes('商品管理'));
+    if(legacy)legacy.click();
+  };
+  $('shopTabs').append(manage);
 }
 function button(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b;}
 async function photo(x,img){if(!x.photo)return;const r=await db.storage.from('shop-supply-photos').createSignedUrl(x.photo,600);if(r.data)img.src=r.data.signedUrl;}
