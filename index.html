@@ -3205,7 +3205,8 @@ function noticeHistory(row){
   if(h.length)return h;
   return row.notifiedAt?[{date:row.notifiedAt,number:1}]:[];
 }
-function daysSince(iso){const t=Date.parse(iso);return Number.isFinite(t)?Math.floor((Date.now()-t)/86400000):0;}
+function noticeNowMs(){const d=Number(sessionStorage.getItem('noticeTestOffsetDays')||0);return Date.now()+(Number.isFinite(d)?d:0)*86400000;}
+function daysSince(iso){const t=Date.parse(iso);return Number.isFinite(t)?Math.floor((noticeNowMs()-t)/86400000):0;}
 function noticeState(row){
   if(row.cancelled||row.pickedUpAt||!rowReady(row))return {kind:'none',count:0};
   const h=noticeHistory(row),count=h.length,last=h.at(-1)?.date;
@@ -3225,7 +3226,18 @@ window.showArrivalNotifications=async host=>{
   let filter='pending';
   const tabButtons={};let windowRender=()=>{};
   for(const [key,label] of [['pending','待通知'],['done','已通知'],['all','全部']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.margin='0';b.disabled=true;b.onclick=()=>{filter=key;paintTabs();windowRender();};tabs.append(b);tabButtons[key]=b;}
-  const list=document.createElement('div');host.append(tabs,list);list.textContent='讀取中…';
+  const testBox=document.createElement('div');testBox.style.cssText='border:1px dashed #b8c7bd;border-radius:10px;padding:10px;margin:8px 0 14px;background:#fbfdfb';
+  const testText=document.createElement('small');testText.style.display='block';
+  const testBtns=document.createElement('div');testBtns.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
+  const plus7=document.createElement('button');plus7.type='button';plus7.textContent='🧪 測試＋7天';plus7.style.margin='6px 0 0';
+  const resetTest=document.createElement('button');resetTest.type='button';resetTest.textContent='恢復今天';resetTest.style.margin='6px 0 0';
+  testBtns.append(plus7,resetTest);testBox.append(testText,testBtns);
+  const list=document.createElement('div');host.append(tabs,testBox,list);list.textContent='讀取中…';
+  function testDays(){return Number(sessionStorage.getItem('noticeTestOffsetDays')||0)||0;}
+  function paintTest(){const d=testDays();testText.textContent=d?'目前為測試日期：今天＋'+d+'天（只影響這台裝置的畫面，不會改資料）':'測試提醒：可快轉日期，不會修改通知紀錄。';}
+  plus7.onclick=()=>{sessionStorage.setItem('noticeTestOffsetDays',String(testDays()+7));paintTest();windowRender();window.refreshLatestNotifications?.();};
+  resetTest.onclick=()=>{sessionStorage.removeItem('noticeTestOffsetDays');paintTest();windowRender();window.refreshLatestNotifications?.();};
+  paintTest();
   function paintTabs(){for(const [key,b] of Object.entries(tabButtons)){const on=key===filter;b.style.background=on?'#527c65':'#edf4ef';b.style.color=on?'white':'#34443c';b.style.border='1px solid #ccd5cf';}}
   try{
     let w=await read();const a=await db.from('activities').select('id,activity_name');if(a.error)throw a.error;const names=new Map((a.data||[]).map(x=>[String(x.id),x.activity_name]));
