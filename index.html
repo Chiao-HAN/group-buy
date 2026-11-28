@@ -1850,46 +1850,7 @@ db.auth.onAuthStateChange(() => {
           detail.textContent = x.item.name + " × " + x.qty + "＝" + money(x.item.price*x.qty) + "元";
           card.append(detail);
         }
-        const used = new Set();
-        for (const promo of auto) {
-          const eligible = links.data.filter(l=>String(l.promotion_id)===String(promo.id));
-          const entries = [...quantities.values()].filter(x=>eligible.some(l=>String(l.activity_product_id)===String(x.item.id)));
-          if (!entries.length) continue;
-          const n = Number(promo.min_quantity);
-          if (!Number.isSafeInteger(n)||n<1 || eligible.some(l=>l.required_quantity!=null) || entries.some(x=>used.has(String(x.item.id)))) { errors.push("此優惠組合需人工確認："+promo.promotion_name); continue; }
-          let remaining = promo.repeat_discount === false ? 1 : Infinity;
-          if (promo.allow_mix && entries.length>1) {
-            const pool=entries.map(x=>({...x})).sort((a,b)=>b.item.price-a.item.price);
-            const groups=Math.min(remaining,Math.floor(pool.reduce((a,x)=>a+x.qty,0)/n));
-            if(groups>0){
-              let discount=0;
-              for(let g=0;g<groups;g++){
-                let left=n, base=0, cheapest=Infinity;
-                for(const x of pool){const take=Math.min(left,x.qty);if(!take)continue; x.qty-=take;left-=take;base+=take*x.item.price;cheapest=Math.min(cheapest,x.item.price);used.add(String(x.item.id));if(!left)break;}
-                let price;
-                switch(promo.promotion_type){case 'bundle_price':price=Number(promo.bundle_price);break;case 'discount_rate':price=base*Number(promo.discount_rate);break;case 'discount_amount':price=Math.max(0,base-Number(promo.discount_amount));break;case 'second_item_price':price=base-cheapest+Number(promo.second_item_price);break;default:errors.push('不支援的優惠');price=base;}
-                discount+=Math.max(0,base-price);
-              }
-              discount=money(discount);subtotal=money(subtotal-discount);const detail=document.createElement('p');detail.textContent=promo.promotion_name+' × '+groups+'｜折抵 '+discount+'元';card.append(detail);
-            }
-            continue;
-          }
-          for (const x of entries) {
-            const groups = Math.min(remaining,Math.floor(x.qty/n));
-            if (!groups) continue;
-            let groupPrice;
-            switch(promo.promotion_type){
-              case "bundle_price": groupPrice=Number(promo.bundle_price); break;
-              case "discount_rate": groupPrice=x.item.price*n*Number(promo.discount_rate); break;
-              case "discount_amount": groupPrice=Math.max(0,x.item.price*n-Number(promo.discount_amount)); break;
-              case "second_item_price": groupPrice=x.item.price+Number(promo.second_item_price); break;
-              default: errors.push("不支援的優惠"); continue;
-            }
-            const discount=money(Math.max(0,x.item.price*n-groupPrice)*groups);
-            subtotal=money(subtotal-discount); remaining-=groups; used.add(String(x.item.id));
-            const detail=document.createElement("p"); detail.textContent=promo.promotion_name+" × "+groups+"｜折抵 "+discount+"元"; card.append(detail);
-          }
-        }
+        subtotal=window.applyOrderDiscounts(quantities,subtotal,auto,links,card,errors);
         const summary = document.createElement("p");
         if (errors.length) {
           valid -= group.count; invalid += group.count;
@@ -1897,7 +1858,7 @@ db.auth.onAuthStateChange(() => {
           summary.textContent = "⚠️ " + errors.join("；") + "（此客人未計入有效合計）";
         } else {
           total = money(total + subtotal);
-          savedRows.push({customer,lines:group.lines,amount:subtotal});
+          savedRows.push({customer,lines:group.lines,amount:subtotal,audit:snapshot.rows.filter(r=>r.customer===customer).flatMap(r=>r.audit||[])});
           summary.textContent = "累計應付金額：" + subtotal + "元" + (group.oldCount ? "｜原訂單 "+group.previousAmount+"元｜本次差額 "+money(subtotal-group.previousAmount)+"元" : "");
         }
         card.append(summary); result.append(card);
@@ -3056,8 +3017,112 @@ window.shopOpen=async name=>{mode=name;tab=name==='門市自用品'?'盤點':'�
 (()=>{
 async function read(){const {data:{user}}=await db.auth.getUser();if(!user)throw Error('請登入');const r=await db.from('shop_order_workspace').select('*').eq('user_id',user.id).maybeSingle();if(r.error)throw r.error;return {uid:user.id,row:r.data,data:r.data?.data||{}};}
 async function write(w){const payload={data:w.data,revision:(w.row?.revision??0)+1};const r=w.row?await db.from('shop_order_workspace').update(payload).eq('user_id',w.uid).eq('revision',w.row.revision).select('revision'):await db.from('shop_order_workspace').insert({...payload,user_id:w.uid}).select('revision');if(r.error)throw r.error;if(!r.data?.length)throw Error('其他裝置已更新，請重新操作');}
-window.readCustomerActivity=async activity=>{const w=await read();return {revision:w.row?.revision??0,rows:(w.data.customerBatches||[]).filter(b=>String(b.activity)===String(activity)).flatMap(b=>b.rows)};};
-window.saveCustomerBatch=async(activity,raw,rows,revision)=>{const a=await db.from('activities').select('id,activity_name').eq('id',activity).single();if(a.error)throw a.error;const w=await read();if((w.row?.revision??0)!==revision)throw Error('資料已更新，請重新辨識後儲存');const batches=w.data.customerBatches||=[];if(batches.some(b=>String(b.activity)===String(activity)&&b.raw===raw)&&!confirm('這批文字曾經儲存。確定是客人再次追加，而不是重複匯入？'))throw Error('已取消重複匯入');const customers=new Set(rows.map(r=>r.customer));for(const b of batches)if(String(b.activity)===String(activity))b.rows=b.rows.filter(r=>!customers.has(r.customer));batches.push({id:crypto.randomUUID(),activity,name:a.data.activity_name,raw,rows,date:new Date().toISOString()});await write(w);};
-window.showCustomerOrders=async host=>{host.replaceChildren();const search=document.createElement('input');search.placeholder='搜尋客人姓名';host.append(search);const list=document.createElement('div');host.append(list);list.textContent='讀取中…';try{const w=await read();const batches=w.data.customerBatches||[];const a=await db.from('activities').select('id,activity_name');if(a.error)throw a.error;const names=new Map(a.data.map(x=>[String(x.id),x.activity_name]));const mismatches=batches.filter(b=>names.has(String(b.activity))&&names.get(String(b.activity))!==b.name);if(mismatches.length){const fix=document.createElement('button');fix.textContent='修正活動名稱（'+mismatches.length+'批）';host.insertBefore(fix,list);fix.onclick=async()=>{if(!confirm('依訂單原本的活動編號修正名稱？'))return;fix.disabled=true;try{const latest=await read();for(const b of latest.data.customerBatches||[])if(names.has(String(b.activity)))b.name=names.get(String(b.activity));await write(latest);await window.showCustomerOrders(host);}catch(e){fix.disabled=false;alert(e.message);}};}function render(){list.replaceChildren();let count=0;for(const b of [...batches].reverse())for(const r of b.rows){if(!r.customer.includes(search.value.trim()))continue;count++;const card=document.createElement('div');card.style.cssText='border:1px solid #ccd5cf;border-radius:12px;padding:12px;margin:10px 0';const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;card.append(e);};add('h3',r.customer+'｜'+r.amount+' 元');add('p',(names.get(String(b.activity))||b.name)+'｜'+new Date(b.date).toLocaleDateString('zh-TW'));const totals=new Map();for(const l of r.lines)for(const i of l.items){const k=i.code+'｜'+i.name;const old=totals.get(k);totals.set(k,{name:i.name,qty:(old?.qty||0)+i.qty});}for(const i of totals.values())add('p',i.name+' × '+i.qty);add('small','喊單紀錄：'+r.lines.length+' 筆');add('small','原始喊單：'+r.lines.map(l=>l.original).join('；'));list.append(card);}if(!count)list.textContent='尚無符合的訂單';}search.oninput=render;render();}catch(e){list.textContent='讀取失敗：'+e.message;}};
+window.applyOrderDiscounts=(quantities,subtotal,auto,links,card,errors)=>{const money=n=>Math.round((n+Number.EPSILON)*100)/100;
+        const used = new Set();
+        for (const promo of auto) {
+          const eligible = links.data.filter(l=>String(l.promotion_id)===String(promo.id));
+          const entries = [...quantities.values()].filter(x=>eligible.some(l=>String(l.activity_product_id)===String(x.item.id)));
+          if (!entries.length) continue;
+          const n = Number(promo.min_quantity);
+          if (!Number.isSafeInteger(n)||n<1 || eligible.some(l=>l.required_quantity!=null) || entries.some(x=>used.has(String(x.item.id)))) { errors.push("此優惠組合需人工確認："+promo.promotion_name); continue; }
+          let remaining = promo.repeat_discount === false ? 1 : Infinity;
+          if (promo.allow_mix && entries.length>1) {
+            const pool=entries.map(x=>({...x})).sort((a,b)=>b.item.price-a.item.price);
+            const groups=Math.min(remaining,Math.floor(pool.reduce((a,x)=>a+x.qty,0)/n));
+            if(groups>0){
+              let discount=0;
+              for(let g=0;g<groups;g++){
+                let left=n, base=0, cheapest=Infinity;
+                for(const x of pool){const take=Math.min(left,x.qty);if(!take)continue; x.qty-=take;left-=take;base+=take*x.item.price;cheapest=Math.min(cheapest,x.item.price);used.add(String(x.item.id));if(!left)break;}
+                let price;
+                switch(promo.promotion_type){case 'bundle_price':price=Number(promo.bundle_price);break;case 'discount_rate':price=base*Number(promo.discount_rate);break;case 'discount_amount':price=Math.max(0,base-Number(promo.discount_amount));break;case 'second_item_price':price=base-cheapest+Number(promo.second_item_price);break;default:errors.push('不支援的優惠');price=base;}
+                discount+=Math.max(0,base-price);
+              }
+              discount=money(discount);subtotal=money(subtotal-discount);const detail=document.createElement('p');detail.textContent=promo.promotion_name+' × '+groups+'｜折抵 '+discount+'元';card.append(detail);
+            }
+            continue;
+          }
+          for (const x of entries) {
+            const groups = Math.min(remaining,Math.floor(x.qty/n));
+            if (!groups) continue;
+            let groupPrice;
+            switch(promo.promotion_type){
+              case "bundle_price": groupPrice=Number(promo.bundle_price); break;
+              case "discount_rate": groupPrice=x.item.price*n*Number(promo.discount_rate); break;
+              case "discount_amount": groupPrice=Math.max(0,x.item.price*n-Number(promo.discount_amount)); break;
+              case "second_item_price": groupPrice=x.item.price+Number(promo.second_item_price); break;
+              default: errors.push("不支援的優惠"); continue;
+            }
+            const discount=money(Math.max(0,x.item.price*n-groupPrice)*groups);
+            subtotal=money(subtotal-discount); remaining-=groups; used.add(String(x.item.id));
+            const detail=document.createElement("p"); detail.textContent=promo.promotion_name+" × "+groups+"｜折抵 "+discount+"元"; card.append(detail);
+          }
+        }
+return subtotal;};
+window.repriceEditedOrder=async(activity,items)=>{const money=n=>Math.round((n+Number.EPSILON)*100)/100;
+      const [products, promotions] =
+        await Promise.all([
+          db.from("activity_products")
+            .select(
+              "id,option_code,activity_price,allow_single_purchase," +
+              "products(product_name)"
+            )
+            .eq("activity_id", activity)
+            .eq("is_available", true),
+
+          db.from("promotions")
+            .select("*")
+            .eq("activity_id", activity)
+            .eq("is_active", true)
+        ]);
+
+
+      if (products.error) throw products.error;
+      if (promotions.error) throw promotions.error;
+
+      const auto = (promotions.data || []).filter(p => p.purchase_mode === "automatic");
+      const links = auto.length ? await db.from("promotion_products").select("*").in("promotion_id",auto.map(p=>p.id)).eq("is_active",true) : {data:[]};
+      if (links.error) throw links.error;
+
+      const codes = new Map();
+
+      function addCode(code, item) {
+        if (!code) return;
+        code = code.trim().toUpperCase();
+
+        if (codes.has(code)) {
+          throw new Error("代號重複：" + code);
+        }
+
+        codes.set(code, item);
+      }
+
+      for (const p of products.data || []) {
+        addCode(p.option_code, {
+          name: p.products?.product_name || "商品",
+          price: Number(p.activity_price),
+          id: p.id, single: p.allow_single_purchase !== false, supported: true
+        });
+      }
+
+      for (const p of promotions.data || []) {
+        addCode(p.option_code, {
+          name: p.promotion_name,
+          price: Number(p.bundle_price),
+          supported:
+            p.promotion_type === "bundle_price" &&
+            p.bundle_price !== null
+        });
+      }
+
+      const available = (products.data || []).filter(p=>p.allow_single_purchase!==false);
+      const defaults = available.filter(p=>!String(p.option_code||"").trim());
+      const defaultProduct = defaults.length===1 ? defaults[0] : available.length===1 ? available[0] : null;
+      if(defaultProduct) codes.set('', {name:defaultProduct.products?.product_name||'商品',price:Number(defaultProduct.activity_price),id:defaultProduct.id,single:true,supported:true});
+const quantities=new Map();let subtotal=0;for(const i of items){const item=codes.get(i.code);if(!item||!item.supported||item.single===false||item.name!==i.name||item.price!==i.price)throw Error('商品或價格已變更，無法安全修改');subtotal=money(subtotal+i.qty*i.price);if(item.id!=null){const id=String(item.id),old=quantities.get(id);quantities.set(id,{item,qty:(old?.qty||0)+i.qty});}}const errors=[];subtotal=window.applyOrderDiscounts(quantities,subtotal,auto,links,document.createElement('div'),errors);if(errors.length)throw Error(errors.join('；'));return subtotal;};
+window.readCustomerActivity=async activity=>{const w=await read();return {revision:w.row?.revision??0,rows:(w.data.customerBatches||[]).filter(b=>String(b.activity)===String(activity)).flatMap(b=>b.rows).filter(r=>!r.cancelled)};};
+window.saveCustomerBatch=async(activity,raw,rows,revision)=>{const a=await db.from('activities').select('id,activity_name').eq('id',activity).single();if(a.error)throw a.error;const w=await read();if((w.row?.revision??0)!==revision)throw Error('資料已更新，請重新辨識後儲存');const batches=w.data.customerBatches||=[];if(batches.some(b=>String(b.activity)===String(activity)&&b.raw===raw)&&!confirm('這批文字曾經儲存。確定是客人再次追加，而不是重複匯入？'))throw Error('已取消重複匯入');const customers=new Set(rows.map(r=>r.customer));for(const b of batches)if(String(b.activity)===String(activity))b.rows=b.rows.filter(r=>r.cancelled||!customers.has(r.customer));batches.push({id:crypto.randomUUID(),activity,name:a.data.activity_name,raw,rows,date:new Date().toISOString()});await write(w);};
+window.showCustomerOrders=async host=>{host.replaceChildren();const search=document.createElement('input');search.placeholder='搜尋客人姓名';host.append(search);const list=document.createElement('div');host.append(list);list.textContent='讀取中…';try{const w=await read();const batches=w.data.customerBatches||[];const a=await db.from('activities').select('id,activity_name');if(a.error)throw a.error;const names=new Map(a.data.map(x=>[String(x.id),x.activity_name]));const mismatches=batches.filter(b=>names.has(String(b.activity))&&names.get(String(b.activity))!==b.name);if(mismatches.length){const fix=document.createElement('button');fix.textContent='修正活動名稱（'+mismatches.length+'批）';host.insertBefore(fix,list);fix.onclick=async()=>{if(!confirm('依訂單原本的活動編號修正名稱？'))return;fix.disabled=true;try{const latest=await read();for(const b of latest.data.customerBatches||[])if(names.has(String(b.activity)))b.name=names.get(String(b.activity));await write(latest);await window.showCustomerOrders(host);}catch(e){fix.disabled=false;alert(e.message);}};}function render(){list.replaceChildren();let count=0;for(const b of [...batches].reverse())for(const r of b.rows){if(!r.customer.includes(search.value.trim()))continue;count++;const card=document.createElement('div');card.style.cssText='border:1px solid #ccd5cf;border-radius:12px;padding:12px;margin:10px 0';const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;card.append(e);};add('h3',r.customer+'｜'+(r.cancelled?'已取消（原 '+r.amount+' 元）':r.amount+' 元'));add('p',(names.get(String(b.activity))||b.name)+'｜'+new Date(b.date).toLocaleDateString('zh-TW'));const totals=new Map();for(const l of r.lines)for(const i of l.items){const k=i.code+'｜'+i.name;const old=totals.get(k);totals.set(k,{name:i.name,qty:(old?.qty||0)+i.qty});}for(const i of totals.values())add('p',i.name+' × '+i.qty);add('small','喊單紀錄：'+r.lines.length+' 筆');add('small','原始喊單：'+r.lines.map(l=>l.original).join('；'));for(const event of r.audit||[])add('p',new Date(event.date).toLocaleString('zh-TW')+'｜'+event.type+'｜原金額 '+event.amount+' 元｜原紀錄：'+event.lines.map(l=>l.original).join('；'));
+if(!r.cancelled){const edit=document.createElement('button'),cancel=document.createElement('button');edit.textContent='修改訂單';cancel.textContent='取消訂單';cancel.style.background='#b91c1c';card.append(edit,cancel);const persist=async(next,type)=>{const latest=await read();if(latest.row?.revision!==w.row?.revision)throw Error('資料已更新，請重新開啟客人訂單');const target=latest.data.customerBatches.find(x=>x.id===b.id);const idx=target.rows.findIndex(x=>x.customer===r.customer&&!x.cancelled);if(idx<0)throw Error('找不到有效訂單');next.audit=[...(r.audit||[]),{type,date:new Date().toISOString(),amount:r.amount,lines:r.lines}];target.rows[idx]=next;await write(latest);await window.showCustomerOrders(host);};cancel.onclick=async()=>{if(!confirm('確定取消 '+r.customer+' 的整筆訂單？'))return;cancel.disabled=edit.disabled=true;try{await persist({...r,cancelled:true},'取消訂單');}catch(e){alert(e.message);cancel.disabled=edit.disabled=false;}};edit.onclick=()=>{edit.disabled=true;cancel.disabled=true;const panel=document.createElement('div');card.append(panel);const items=new Map();for(const l of r.lines)for(const i of l.items){const old=items.get(i.code);items.set(i.code,{...i,qty:(old?.qty||0)+i.qty});}const inputs=[];for(const i of items.values()){const label=document.createElement('label');label.textContent=(i.code||'預設')+'｜'+i.name;const input=document.createElement('input');input.type='number';input.min='0';input.step='1';input.value=i.qty;label.append(input);panel.append(label);inputs.push({i,input});}const save=document.createElement('button'),back=document.createElement('button');save.textContent='重新計價並確認';back.textContent='返回';panel.append(save,back);back.onclick=()=>{panel.remove();edit.disabled=cancel.disabled=false;};save.onclick=async()=>{save.disabled=back.disabled=true;try{const next=inputs.map(({i,input})=>{if(input.value.trim()===''||!Number.isSafeInteger(Number(input.value))||Number(input.value)<0)throw Error('請輸入有效數量');return {...i,qty:Number(input.value)};}).filter(i=>i.qty>0);if(!next.length)throw Error('全部取消請使用取消訂單');const amount=await window.repriceEditedOrder(b.activity,next);if(confirm('原金額 '+r.amount+' 元 → 新金額 '+amount+' 元，確認修改？'))await persist({...r,amount,lines:[{original:'修改後：'+next.map(i=>(i.code||'預設')+'+'+i.qty).join(' '),items:next}]},'修改訂單');}catch(e){alert(e.message);}finally{save.disabled=back.disabled=false;}};};}list.append(card);}if(!count)list.textContent='尚無符合的訂單';}search.oninput=render;render();}catch(e){list.textContent='讀取失敗：'+e.message;}};
 })();
 </script></body></html>
