@@ -48,7 +48,7 @@ select, textarea { width:100%; padding:12px; font-size:16px; border:1px solid #c
 </style>
 <style>
 body{padding:12px} main:has(#home:not([hidden])){max-width:1200px;margin:12px auto;padding:16px} #home{min-width:0} #workspace{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:start} #sideNav{position:sticky;top:10px;background:#edf4ef;border-radius:12px;padding:10px} #sideNav button{margin:3px 0;padding:10px;text-align:left;background:transparent;color:#34443c} #sideNav button.active{background:#527c65;color:white} #sideNav small{display:block;margin:16px 5px 6px;color:#34443c;font-size:17px;font-weight:800;letter-spacing:.02em} #workspace #home>p:first-child,#workspace #home>p:nth-child(2){display:none} #workspace #home>div.legacy-menu{display:none!important} #navToggle{display:none} #activityTabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0} #activityTabs button{width:auto;flex:1;margin:0;padding:10px;background:#edf4ef;color:#34443c} #activityTabs button.active{background:#527c65;color:white} #quickActivity>details>summary{display:none} #quickActivity>details{padding:8px} #workspace input,#workspace select,#workspace textarea{max-width:100%;min-width:0} #workspace section{min-width:0;overflow-wrap:anywhere} @media(max-width:650px){#workspace{grid-template-columns:minmax(0,1fr);gap:8px} #sideNav{position:static} #navToggle{display:block;margin:0 0 8px} #sideNav.collapsed #navItems{display:none} main:has(#home:not([hidden])){padding:10px} #activityTabs button{font-size:14px;padding:8px}}
-</style><style>.shopTabs{display:flex;flex-wrap:wrap;gap:5px}.shopTabs button{width:auto;flex:1;margin:4px 0;background:#edf4ef;color:#34443c;padding:8px}.shopTabs button.active{background:#527c65;color:white}.shopRow{display:flex;align-items:center;gap:8px;border-bottom:1px solid #ddd;padding:12px 0;flex-wrap:wrap}.shopRow>div:first-of-type{flex:1;min-width:80px}.shopRow small,.shopRow strong{display:block}.shopRow strong{font-size:24px}.shopRow .need{color:#a52b2b}.shopRow img{width:55px;height:65px;object-fit:contain}.shopWheel{width:65px;padding:5px;font-size:22px}.shopRow button{width:auto;margin:0;padding:6px}#shopContent pre{white-space:pre-wrap}</style><script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script><style>.shopRow .need.zero{color:#527c65}.weekDays{display:flex;gap:5px;justify-content:space-between;margin:12px 0}.weekDays label{margin:0;position:relative}.weekDays input{position:absolute;opacity:0;width:1px;height:1px}.weekDays span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#edf4ef;color:#34443c}.weekDays input:checked+span{background:#527c65;color:white}.weekDays input:focus-visible+span{outline:2px solid #34443c}.wheelWrap{width:66px;position:relative;background:#f1f4f1;border-radius:10px}.numberWheel{height:108px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:36px 0;overscroll-behavior:contain;touch-action:pan-y}.numberWheel::-webkit-scrollbar{display:none}.numberWheel>div{height:36px;display:grid;place-items:center;scroll-snap-align:center;font-size:17px;color:#829087}.numberWheel>div.chosen{font-size:24px;font-weight:700;color:#34443c;background:#dce9df;border-radius:7px}.shopRow .stock{text-align:center}</style>
+</style><style>.shopTabs{display:flex;flex-wrap:wrap;gap:5px}.shopTabs button{width:auto;flex:1;margin:4px 0;background:#edf4ef;color:#34443c;padding:8px}.shopTabs button.active{background:#527c65;color:white}.shopRow{display:flex;align-items:center;gap:8px;border-bottom:1px solid #ddd;padding:12px 0;flex-wrap:wrap}.shopRow>div:first-of-type{flex:1;min-width:80px}.shopRow small,.shopRow strong{display:block}.shopRow strong{font-size:24px}.shopRow .need{color:#a52b2b}.shopRow img{width:55px;height:65px;object-fit:contain}.shopWheel{width:65px;padding:5px;font-size:22px}.shopRow button{width:auto;margin:0;padding:6px}#shopContent pre{white-space:pre-wrap}</style><script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script><style>.shopRow .need.zero{color:#527c65}.weekDays{display:flex;gap:5px;justify-content:space-between;margin:12px 0}.weekDays label{margin:0;position:relative}.weekDays input{position:absolute;opacity:0;width:1px;height:1px}.weekDays span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#edf4ef;color:#34443c}.weekDays input:checked+span{background:#527c65;color:white}.weekDays input:focus-visible+span{outline:2px solid #34443c}.wheelWrap{width:66px;position:relative;background:#f1f4f1;border-radius:10px}.numberWheel{height:108px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:36px 0;overscroll-behavior:contain;touch-action:pan-y}.numberWheel::-webkit-scrollbar{display:none}.numberWheel>div{height:36px;display:grid;place-items:center;scroll-snap-align:center;font-size:17px;color:#829087}.numberWheel>div.chosen{font-size:24px;font-weight:700;color:#34443c;background:#dce9df;border-radius:7px}.shopRow .stock{text-align:center}.supplyPhoto{width:78px!important;height:78px!important;border-radius:10px;object-fit:cover!important;background:#f2f4f2;border:1px solid #e1e6e2;flex:0 0 78px}.pendingCard{border:1px solid #d9e4dc;border-radius:14px;padding:12px;margin:10px 0;background:#fff}.pendingTop{display:flex;align-items:center;gap:12px}.pendingInfo{flex:1;min-width:0}.pendingQty{min-width:88px;text-align:center;background:#edf4ef;border-radius:12px;padding:10px 8px}.pendingQty small{display:block;color:#6f7f76}.pendingQty strong{font-size:26px;display:block;color:#34443c}.shopFlash{position:sticky;top:6px;z-index:5;padding:10px 12px;margin:8px 0 12px;border-radius:10px;background:#dce9df;color:#294537;font-weight:700;border:1px solid #b9d0c0}.settingsPhoto{width:88px;height:88px;border-radius:10px;object-fit:cover;background:#f2f4f2;border:1px solid #e1e6e2;margin:8px 0;display:block}</style>
 <style id="gb-view-guard">
 html:not([data-gb-view="home"]) #latestNotifications,
 html:not([data-gb-view="home"]) #homeArrivalNotifications,
@@ -3005,7 +3005,7 @@ const sync=()=>{nav.hidden=home.hidden;shell.style.display=home.hidden?'none':''
 </script><script>
 (()=>{
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const panel=document.createElement('section');panel.hidden=true;home.insertBefore(panel,logoutButton);let uid,rev,state,mode,area='',tab='盤點',lineSubTab='line-default',dirty=false,busy=false;
+const panel=document.createElement('section');panel.hidden=true;home.insertBefore(panel,logoutButton);let uid,rev,state,mode,area='',tab='盤點',lineSubTab='line-default',dirty=false,busy=false,flash='';
 const fresh=()=>({areas:['倉庫','冷凍區','櫃檯'],items:[],history:[],freq:{},quant:{},confirmed:{},lineTabs:[{id:'line-default',name:'未分類',freq:{type:'每天'}}],lineProductTab:{}});
 function normalizeLineTabs(){
   if(!Array.isArray(state.lineTabs)||!state.lineTabs.length)state.lineTabs=[{id:'line-default',name:'未分類',freq:{type:'每天'}}];
@@ -3014,7 +3014,7 @@ function normalizeLineTabs(){
   state.lineProductTab=state.lineProductTab&&typeof state.lineProductTab==='object'?state.lineProductTab:{};
 }
 const today=()=>new Date().toLocaleDateString('sv-SE');
-function msg(s){if($('shopMsg'))$('shopMsg').textContent=s;}
+function msg(s){if($('shopMsg'))$('shopMsg').textContent=s;} function setFlash(s){flash=s||'';}
 async function load(){const {data:{user}}=await db.auth.getUser();if(!user)throw Error('請登入');uid=user.id;const r=await db.from('shop_order_workspace').select('*').eq('user_id',uid).maybeSingle();if(r.error)throw r.error;state={...fresh(),...(r.data?.data||{})};normalizeLineTabs();rev=r.data?.revision??null;dirty=false;}
 async function save(){if(busy)return false;busy=true;try{const payload={data:state,revision:(rev??0)+1};const r=rev===null?await db.from('shop_order_workspace').insert({...payload,user_id:uid}).select('revision'):await db.from('shop_order_workspace').update(payload).eq('user_id',uid).eq('revision',rev).select('revision');if(r.error)throw r.error;if(!r.data.length)throw Error('另一台裝置已更新，請先備份目前輸入再重新載入');rev=r.data[0].revision;dirty=false;msg('已儲存');return true;}catch(e){msg('儲存失敗：'+e.message);return false;}finally{busy=false;}}
 const need=x=>Math.max(0,x.target-x.stock);
@@ -3040,7 +3040,7 @@ function base(){
 }
 function button(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b;}
 async function photo(x,img){if(!x.photo)return;const r=await db.storage.from('shop-supply-photos').createSignedUrl(x.photo,600);if(r.data)img.src=r.data.signedUrl;}
-function render(){base();const c=$('shopContent');if(tab==='歷史紀錄'){for(const h of state.history.filter(h=>mode==='LINE商品訂貨'?['LINE商品訂貨','一般商品訂貨'].includes(h.mode):h.mode===mode).slice().reverse()){const p=document.createElement('pre');p.textContent=h.date+'\n'+h.lines.join('\n');c.append(p);}return;}
+function render(){base();const c=$('shopContent');if(flash){const f=document.createElement('div');f.className='shopFlash';f.textContent=flash;c.append(f);flash='';}if(tab==='歷史紀錄'){for(const h of state.history.filter(h=>mode==='LINE商品訂貨'?['LINE商品訂貨','一般商品訂貨'].includes(h.mode):h.mode===mode).slice().reverse()){const p=document.createElement('pre');p.textContent=h.date+'\n'+h.lines.join('\n');c.append(p);}return;}
 if(mode==='LINE商品訂貨'||mode==='一般商品訂貨'){general(c);return;}
 if(tab==='用品設定'){
   if(!state.areas?.length)state.areas=['未分類'];
@@ -3053,7 +3053,7 @@ if(tab==='用品設定'){
   if(!items.length){const p=document.createElement('p');p.textContent='這個小分頁目前沒有用品';c.append(p);}
   for(const x of items){
     const card=document.createElement('div');card.style.cssText='border:1px solid #d9e4dc;border-radius:12px;padding:12px;margin:10px 0;background:#fff';
-    const info=document.createElement('div');const name=document.createElement('strong');name.textContent=x.name;info.append(name);showBarcode(info,x.code,x.barcode);
+    const info=document.createElement('div');const name=document.createElement('strong');name.textContent=x.name;info.append(name);if(x.photo){const img=document.createElement('img');img.className='settingsPhoto';img.alt=x.name+'照片';info.append(img);photo(x,img);}showBarcode(info,x.code,x.barcode);
     const meta=document.createElement('small');meta.style.display='block';meta.textContent='單位：'+(x.unit||'—')+'｜標準：'+Number(x.target||0);info.append(meta);
     const editBtn=button(card,'修改',()=>edit(x));editBtn.style.cssText='width:auto;margin:8px 0 0;padding:8px 14px';
     card.prepend(info);c.append(card);
@@ -3063,23 +3063,25 @@ if(tab==='用品設定'){
 if(tab==='待訂清單'){
   const items=state.items.filter(pending);
   const lines=items.map(x=>`${x.area}｜${x.name} ${need(x)}${x.unit}｜品號：${x.code||'—'}${x.barcode?'｜條碼：'+x.barcode:''}`);
-  if(!items.length){const empty=document.createElement('p');empty.textContent='目前沒有需要訂貨的用品';c.append(empty);}
+  if(!items.length){const empty=document.createElement('p');empty.textContent='目前沒有需要訂貨的用品';c.append(empty);return;}
   for(const x of items){
-    const row=document.createElement('div');row.className='shopRow';
-    const info=document.createElement('div');const nm=document.createElement('b');nm.textContent=x.name;info.append(nm);
-    const ar=document.createElement('small');ar.textContent='小分頁：'+(x.area||'未分類');info.append(ar);showBarcode(info,x.code,x.barcode);row.append(info);
-    const q=document.createElement('strong');q.textContent='需訂 '+need(x)+(x.unit||'');row.append(q);c.append(row);
+    const card=document.createElement('div');card.className='pendingCard';
+    const top=document.createElement('div');top.className='pendingTop';
+    if(x.photo){const img=document.createElement('img');img.className='supplyPhoto';img.alt=x.name+'照片';top.append(img);photo(x,img);}
+    const info=document.createElement('div');info.className='pendingInfo';const nm=document.createElement('b');nm.textContent=x.name;info.append(nm);
+    const ar=document.createElement('small');ar.textContent=(x.area||'未分類')+'｜現貨 '+Number(x.stock||0)+(x.unit||'')+'｜標準 '+Number(x.target||0)+(x.unit||'');info.append(ar);showBarcode(info,x.code,x.barcode);top.append(info);
+    const qty=document.createElement('div');qty.className='pendingQty';qty.innerHTML='<small>需訂</small><strong>'+need(x)+'</strong><small>'+(x.unit||'')+'</small>';top.append(qty);
+    card.append(top);c.append(card);
   }
-  const copy=button(c,'複製清單',()=>navigator.clipboard.writeText(lines.join('\n')).then(()=>msg('已複製')).catch(()=>msg('無法複製')));
-  copy.disabled=!items.length;
-  const submit=button(c,'確認已訂貨',async()=>{if(busy||submit.disabled||!items.length||!confirm('確認已送出這些訂貨？'))return;submit.disabled=true;const before=JSON.stringify(state),wasDirty=dirty;state.confirmed||={};for(const x of items)state.confirmed[x.id]=today()+':'+x.stock+':'+x.target;state.history.push({mode,date:today(),lines});dirty=true;if(await save()){render();msg('✓ 訂貨紀錄已儲存');}else{state=JSON.parse(before);dirty=wasDirty;submit.disabled=false;}});
-  submit.disabled=!items.length;
+  const copy=button(c,'複製清單',async()=>{try{const txt=lines.join('\n');if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(txt);}else{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();}setFlash('✓ 清單已複製');render();}catch(e){setFlash('無法複製，請稍後再試');render();}});
+  const submit=button(c,'確認已訂貨',async()=>{if(busy||submit.disabled||!items.length)return;if(!confirm('確認已送出這些訂貨？'))return;submit.disabled=true;submit.textContent='儲存中…';const before=JSON.stringify(state),wasDirty=dirty;state.confirmed||={};for(const x of items)state.confirmed[x.id]=today()+':'+x.stock+':'+x.target;state.history.push({mode,date:today(),lines});dirty=true;if(await save()){setFlash('✓ 已記錄訂貨');render();}else{state=JSON.parse(before);dirty=wasDirty;submit.disabled=false;submit.textContent='確認已訂貨';}});
   return;
 }
 // 盤點：不分小分類，直接顯示全部用品；保留標準／現貨／需訂與條碼
 if(!state.items.length){const empty=document.createElement('p');empty.textContent='目前沒有用品，請先到「用品設定」新增';c.append(empty);}
 for(const x of state.items){
   const row=document.createElement('div');row.className='shopRow';
+  if(x.photo){const img=document.createElement('img');img.className='supplyPhoto';img.alt=x.name+'照片';row.append(img);photo(x,img);}
   const info=document.createElement('div');const nm=document.createElement('b');nm.textContent=x.name;info.append(nm);
   const ar=document.createElement('small');ar.textContent='小分頁：'+(x.area||'未分類');info.append(ar);showBarcode(info,x.code,x.barcode);
   row.append(info);
