@@ -3262,10 +3262,19 @@ async function editLineTab(id){
 
 async function general(c){
   normalizeLineTabs();
-  const searchLabel=document.createElement('label');searchLabel.textContent='搜尋商品';
-  const search=document.createElement('input');search.type='search';search.placeholder='輸入商品名稱、品號或條碼';
-  search.autocomplete='off';searchLabel.append(search);c.append(searchLabel);
-  const hint=document.createElement('small');hint.textContent='可搜尋商品名稱、品號或條碼；儲存訂貨時再輸入到貨日期。';c.append(hint);
+  let search=null, arrivalInput=null;
+  if(tab==='今日訂貨'){
+    const dateLabel=document.createElement('label');dateLabel.textContent='到貨日期';
+    arrivalInput=document.createElement('input');arrivalInput.type='date';arrivalInput.value=state.lineArrivalDate||today();
+    arrivalInput.onchange=()=>{state.lineArrivalDate=arrivalInput.value;};
+    dateLabel.append(arrivalInput);c.append(dateLabel);
+    const hint=document.createElement('small');hint.textContent='只顯示今天真的需要訂的商品；儲存時會一起記錄到貨日期。';c.append(hint);
+  }else{
+    const searchLabel=document.createElement('label');searchLabel.textContent='搜尋商品';
+    search=document.createElement('input');search.type='search';search.placeholder='輸入商品名稱、品號或條碼';
+    search.autocomplete='off';searchLabel.append(search);c.append(searchLabel);
+    const hint=document.createElement('small');hint.textContent='可搜尋商品名稱、品號或條碼。';c.append(hint);
+  }
 
   const r=await db.from('products').select('id,product_name,product_code,barcode').eq('is_active',true).order('product_name');
   if(r.error)return msg(r.error.message);if(c!==$('shopContent'))return;
@@ -3306,21 +3315,31 @@ async function general(c){
   empty.hidden=!!ps.length;c.append(empty);
   const searchEmpty=document.createElement('p');searchEmpty.textContent='找不到符合的商品';searchEmpty.hidden=true;c.append(searchEmpty);
 
-  const applySearch=()=>{
-    const q=search.value.trim().toLowerCase();let shown=0;
-    for(const row of rows){const on=!q||row.dataset.search.includes(q);row.style.display=on?'':'none';if(on)shown++;}
-    searchEmpty.hidden=!q||shown>0;empty.hidden=ps.length>0||!!q;
-  };
-  search.oninput=applySearch;
+  if(search){
+    const applySearch=()=>{
+      const q=search.value.trim().toLowerCase();let shown=0;
+      for(const row of rows){const on=!q||row.dataset.search.includes(q);row.style.display=on?'':'none';if(on)shown++;}
+      searchEmpty.hidden=!q||shown>0;empty.hidden=ps.length>0||!!q;
+    };
+    search.oninput=applySearch;
+  }else{
+    searchEmpty.hidden=true;
+  }
 
   const submit=button(c,'儲存訂貨紀錄',async()=>{
     if(busy||submit.disabled)return;
     const lines=ps.filter(p=>state.quant[p.id]>0).map(p=>p.product_code+' '+p.product_name+' × '+state.quant[p.id]);
     if(!lines.length)return msg('請選擇數量');
-    const input=prompt('請輸入到貨日期（YYYY-MM-DD）',state.lineArrivalDate||today());
-    if(input===null)return;
-    const arrivalDate=String(input||'').trim();
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(arrivalDate)||Number.isNaN(new Date(arrivalDate+'T00:00:00').getTime()))return msg('到貨日期格式不正確，請輸入 YYYY-MM-DD');
+    let arrivalDate='';
+    if(tab==='今日訂貨'){
+      arrivalDate=String(arrivalInput?.value||'').trim();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(arrivalDate)||Number.isNaN(new Date(arrivalDate+'T00:00:00').getTime()))return msg('請選擇正確的到貨日期');
+    }else{
+      const input=prompt('請輸入到貨日期（YYYY-MM-DD）',state.lineArrivalDate||today());
+      if(input===null)return;
+      arrivalDate=String(input||'').trim();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(arrivalDate)||Number.isNaN(new Date(arrivalDate+'T00:00:00').getTime()))return msg('到貨日期格式不正確，請輸入 YYYY-MM-DD');
+    }
     submit.disabled=true;
     const before=JSON.stringify(state),wasDirty=dirty;
     state.history.push({id:crypto.randomUUID(),mode:'LINE商品訂貨',date:today(),arrivalDate,lines});
@@ -3781,17 +3800,17 @@ window.showFulfillmentCheck=async host=>{
  activity.onchange=fill;customer.onchange=choose;fill();
 };
 
-// 標籤列印：77x120mm 六格版（2欄×3列），預設14pt，可多選客人
+// 標籤列印：77x120mm 六格版（2欄×3列），每格文字向右旋轉90度，預設14pt，可多選客人
 window.showLabelPrint=async host=>{
- host.replaceChildren();const intro=document.createElement('p');intro.textContent='標籤尺寸 77 × 120 mm（直式），一張 6 格（2 欄 × 3 列），預設 14 pt；每格顯示客人、金額與商品數量。';host.append(intro);const controls=document.createElement('div'),list=document.createElement('div'),preview=document.createElement('div');host.append(controls,list,preview);let w,acts,activity,font=14,selected=new Set();try{w=await wsRead();acts=await activityMap();}catch(e){list.textContent='讀取失敗：'+e.message;return;}
+ host.replaceChildren();const intro=document.createElement('p');intro.textContent='標籤尺寸 77 × 120 mm（直式），一張 6 格（2 欄 × 3 列），每格文字向右旋轉 90°，預設 14 pt；每格顯示客人、金額與商品數量。';host.append(intro);const controls=document.createElement('div'),list=document.createElement('div'),preview=document.createElement('div');host.append(controls,list,preview);let w,acts,activity,font=14,selected=new Set();try{w=await wsRead();acts=await activityMap();}catch(e){list.textContent='讀取失敗：'+e.message;return;}
  activity=document.createElement('select');const ids=new Set(activeRows(w.data).map(x=>String(x.b.activity)));for(const a of acts.rows.filter(a=>ids.has(String(a.id))))activity.append(new Option(a.activity_name,a.id));const al=document.createElement('label');al.textContent='活動';al.append(activity);controls.append(al);const fl=document.createElement('label');fl.textContent='字體大小（pt）';const fi=document.createElement('input');fi.type='number';fi.min='9';fi.max='18';fi.value='14';fl.append(fi);controls.append(fl);const all=document.createElement('button');all.type='button';all.textContent='全選／取消全選';controls.append(all);const print=document.createElement('button');print.type='button';print.textContent='列印已選標籤（六格版）';controls.append(print);if(!activity.options.length){list.textContent='目前沒有有效訂單';print.disabled=true;return;}
  function rows(){return activeRows(w.data,activity.value).filter(x=>!x.r.cancelled);}
- function cellHtml(x){const its=totals(x.r),pay=x.r.barcodeCheckout?.completedAt?'直接結':'金額';return '<div class="name">'+esc(x.r.customer)+'</div><div class="pay">'+pay+esc(x.r.amount)+'元</div><div class="items">'+its.map(i=>'<div>'+esc(i.name)+' × '+i.qty+'</div>').join('')+'</div>';}
+ function cellHtml(x){const its=totals(x.r),pay=x.r.barcodeCheckout?.completedAt?'直接結':'金額';return '<div class="rot"><div class="name">'+esc(x.r.customer)+'</div><div class="pay">'+pay+esc(x.r.amount)+'元</div><div class="items">'+its.map(i=>'<div>'+esc(i.name)+' × '+i.qty+'</div>').join('')+'</div></div>';}
  function render(){list.replaceChildren();preview.replaceChildren();const rs=rows();rs.forEach((x,i)=>{const lab=document.createElement('label');lab.style.cssText='display:flex;align-items:center;gap:10px;border-bottom:1px solid #e6ece8;padding:10px 0';const cb=document.createElement('input');cb.type='checkbox';cb.style.width='22px';cb.checked=selected.has(x.b.id+'|'+x.r.customer);cb.onchange=()=>{const k=x.b.id+'|'+x.r.customer;cb.checked?selected.add(k):selected.delete(k);renderPreview();};const sp=document.createElement('span');sp.textContent=x.r.customer+'｜'+x.r.amount+' 元';lab.append(cb,sp);list.append(lab);});renderPreview();}
- function renderPreview(){preview.replaceChildren();font=Math.max(9,Math.min(18,Number(fi.value)||14));const picked=rows().filter(x=>selected.has(x.b.id+'|'+x.r.customer));if(!picked.length)return;for(let i=0;i<picked.length;i+=6){const page=document.createElement('div');page.style.cssText='width:100%;max-width:420px;aspect-ratio:77/120;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);border:2px solid #34443c;margin:14px auto;background:#fff';picked.slice(i,i+6).forEach(x=>{const cell=document.createElement('div');cell.style.cssText='border:1px solid #34443c;padding:8px;overflow:hidden;font-size:'+font+'px;line-height:1.2;text-align:left;writing-mode:horizontal-tb;text-orientation:mixed;transform:none;white-space:normal';cell.innerHTML=cellHtml(x);page.append(cell);});while(page.children.length<6){const blank=document.createElement('div');blank.style.cssText='border:1px solid #34443c';page.append(blank);}preview.append(page);}}
+ function renderPreview(){preview.replaceChildren();font=Math.max(9,Math.min(18,Number(fi.value)||14));const picked=rows().filter(x=>selected.has(x.b.id+'|'+x.r.customer));if(!picked.length)return;for(let i=0;i<picked.length;i+=6){const page=document.createElement('div');page.style.cssText='width:100%;max-width:420px;aspect-ratio:77/120;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);border:2px solid #34443c;margin:14px auto;background:#fff';picked.slice(i,i+6).forEach(x=>{const cell=document.createElement('div');cell.style.cssText='border:1px solid #34443c;position:relative;overflow:hidden;font-size:'+font+'px;line-height:1.2;text-align:left';cell.innerHTML=cellHtml(x);const rot=cell.querySelector('.rot');if(rot)rot.style.cssText='position:absolute;left:50%;top:50%;width:calc(100% - 16px);height:calc(100% - 16px);padding:4px;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;writing-mode:horizontal-tb;white-space:normal';page.append(cell);});while(page.children.length<6){const blank=document.createElement('div');blank.style.cssText='border:1px solid #34443c';page.append(blank);}preview.append(page);}}
  all.onclick=()=>{const rs=rows(),keys=rs.map(x=>x.b.id+'|'+x.r.customer);const allOn=keys.length&&keys.every(k=>selected.has(k));selected=new Set(allOn?[]:keys);render();};activity.onchange=()=>{selected.clear();render();};fi.oninput=renderPreview;
  print.onclick=()=>{const picked=rows().filter(x=>selected.has(x.b.id+'|'+x.r.customer));if(!picked.length)return alert('請先選擇客人');font=Math.max(9,Math.min(18,Number(fi.value)||14));const win=window.open('','_blank');if(!win)return alert('瀏覽器阻擋列印視窗，請允許彈出視窗');let pages='';for(let i=0;i<picked.length;i+=6){let cells=picked.slice(i,i+6).map(x=>'<section class="cell">'+cellHtml(x)+'</section>').join('');for(let j=picked.slice(i,i+6).length;j<6;j++)cells+='<section class="cell blank"></section>';pages+='<div class="sheet">'+cells+'</div>';}
- win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>標籤列印</title><style>@page{size:77mm 120mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}.sheet{width:77mm;height:120mm;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);page-break-after:always}.sheet:last-child{page-break-after:auto}.cell{border:.25mm solid #000;padding:2.2mm;overflow:hidden;font-size:'+font+'pt;line-height:1.13;writing-mode:horizontal-tb;text-orientation:mixed;transform:none;white-space:normal}.cell *{writing-mode:horizontal-tb!important;text-orientation:mixed!important;transform:none!important;white-space:normal}.name{font-weight:800;font-size:1.05em}.pay{font-weight:800;margin-top:1mm}.items{font-weight:600;margin-top:1mm}.blank{background:#fff}</style></head><body>'+pages+'<script>window.onload=()=>window.print()<\/script></body></html>');win.document.close();};render();
+ win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>標籤列印</title><style>@page{size:77mm 120mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}.sheet{width:77mm;height:120mm;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);page-break-after:always}.sheet:last-child{page-break-after:auto}.cell{border:.25mm solid #000;position:relative;overflow:hidden;font-size:'+font+'pt;line-height:1.13}.rot{position:absolute;left:50%;top:50%;width:calc(100% - 4mm);height:calc(100% - 4mm);padding:1mm;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;writing-mode:horizontal-tb;white-space:normal}.rot *{writing-mode:horizontal-tb!important;text-orientation:mixed!important;white-space:normal}.name{font-weight:800;font-size:1.05em}.pay{font-weight:800;margin-top:1mm}.items{font-weight:600;margin-top:1mm}.blank{background:#fff}</style></head><body>'+pages+'<script>window.onload=()=>window.print()<\/script></body></html>');win.document.close();};render();
 };
 
 // 訂單統計：活動總覽與商品彙總
