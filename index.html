@@ -200,7 +200,7 @@ db.auth.onAuthStateChange(() => {
   panel.hidden = true;
   panel.innerHTML = `
     <h2>📦 LINE商品訂貨｜商品設定</h2>
-    <button type="button" id="productBack">返回 LINE商品訂貨</button>
+    <button type="button" id="productBack">返回全部商品</button>
     <input id="productSearch" placeholder="搜尋商品名稱、編號、條碼">
     <h3>新增／修改商品</h3>
     <form id="productForm">
@@ -398,17 +398,22 @@ db.auth.onAuthStateChange(() => {
     if (window.shopOpen) window.shopOpen("LINE商品訂貨");
   };
 
-  const productButton = [...menu.querySelectorAll("button")]
-    .find(b => b.textContent.includes("商品管理"));
-
-  productButton.onclick = () => {
+  window.openProductSettingsInline = target => {
     menu.style.display = "none";
     test.hidden = true;
     status.hidden = true;
     panel.hidden = false;
+    if (target) target.appendChild(panel);
     clearForm();
     msg.textContent = "";
     loadProducts();
+  };
+
+  const productButton = [...menu.querySelectorAll("button")]
+    .find(b => b.textContent.includes("商品管理"));
+
+  productButton.onclick = () => {
+    window.openProductSettingsInline(home);
   };
 
   db.auth.onAuthStateChange((event,session) => {
@@ -3067,7 +3072,7 @@ async function load(){const {data:{user}}=await db.auth.getUser();if(!user)throw
 async function save(){if(busy)return false;busy=true;try{const payload={data:state,revision:(rev??0)+1};const r=rev===null?await db.from('shop_order_workspace').insert({...payload,user_id:uid}).select('revision'):await db.from('shop_order_workspace').update(payload).eq('user_id',uid).eq('revision',rev).select('revision');if(r.error)throw r.error;if(!r.data.length)throw Error('另一台裝置已更新，請先備份目前輸入再重新載入');rev=r.data[0].revision;dirty=false;msg('已儲存');return true;}catch(e){msg('儲存失敗：'+e.message);return false;}finally{busy=false;}}
 const need=x=>Math.max(0,x.target-x.stock);
 const isConfirmedToday=x=>state.confirmed?.[x.id]===today()+":"+x.stock+":"+x.target;
-const pending=x=>need(x)>0&&eligible(x.freq);
+const pending=x=>need(x)>0;
 function showBarcode(c,code,value){const d=document.createElement("small");d.textContent="品號："+(code||"—");c.append(d);if(!value){const t=document.createElement('small');t.textContent='未設定條碼';c.append(t);return;}const t=document.createElement("small");t.textContent="條碼："+value;c.append(t);try{const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");JsBarcode(svg,String(value),{format:"CODE128",width:1.5,height:40,displayValue:false});svg.style.maxWidth="100%";svg.style.height="auto";c.append(svg);}catch(e){}}
 function eligible(f){if(!f||f.type==='每天')return true;if(f.type==='手動')return false;const d=new Date();if(f.type==='指定星期')return f.days.split(',').map(Number).includes(d.getDay()||7);if(f.type==='每月指定日')return f.days.split(',').map(Number).includes(d.getDate());if(f.type==='每隔N天'){const n=Number(f.days),a=Date.parse(f.start),b=Date.parse(today());return n>0&&Number.isFinite(a)&&b>=a&&((b-a)/86400000)%n===0;}return false;}
 function wheel(v,cb){const wrap=document.createElement('div');wrap.className='wheelWrap';const w=document.createElement('div');w.className='numberWheel';w.tabIndex=0;w.setAttribute('role','spinbutton');w.setAttribute('aria-label','數量');w.setAttribute('aria-valuemin','0');const max=Math.max(999,Number(v)||0);w.setAttribute('aria-valuemax',max);const frag=document.createDocumentFragment();for(let i=0;i<=max;i++){const d=document.createElement('div');d.textContent=i;frag.append(d);}w.append(frag);wrap.append(w);let last=Math.max(0,Number(v)||0);function paint(n,notify){w.children[last]?.classList.remove('chosen');w.children[n]?.classList.add('chosen');w.setAttribute('aria-valuenow',n);if(n!==last&&notify){cb(n);dirty=true;}last=n;}paint(last,false);requestAnimationFrame(()=>{w.scrollTop=last*36;w.addEventListener('scroll',()=>paint(Math.max(0,Math.min(max,Math.round(w.scrollTop/36))),true),{passive:true});});w.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();w.scrollTop=Math.max(0,Math.min(max,last+(e.key==='ArrowUp'?-1:1)))*36;}});return wrap;}
@@ -3088,18 +3093,22 @@ function base(){
   }
   const manage=document.createElement('button');
   manage.textContent='商品設定';
+  manage.className=tab==='商品設定'?'active':'';
   manage.onclick=()=>{
     if(dirty&&!confirm('尚未儲存目前訂貨數量，確定前往商品設定？'))return;
     dirty=false;
-    panel.hidden=true;
-    const legacy=[...menu.querySelectorAll('button')].find(b=>b.textContent.includes('商品管理'));
-    if(legacy)legacy.click();
+    tab='商品設定';
+    render();
   };
   $('shopTabs').append(manage);
 }
 function button(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b;}
 async function photo(x,img){if(!x.photo)return;const r=await db.storage.from('shop-supply-photos').createSignedUrl(x.photo,600);if(r.data)img.src=r.data.signedUrl;}
 function render(){base();const c=$('shopContent');if(flash){const f=document.createElement('div');f.className='shopFlash';f.textContent=flash;c.append(f);flash='';}if(tab==='歷史紀錄'){for(const h of state.history.filter(h=>mode==='LINE商品訂貨'?['LINE商品訂貨','一般商品訂貨'].includes(h.mode):h.mode===mode).slice().reverse()){const p=document.createElement('pre');p.textContent=h.date+'\n'+h.lines.join('\n');c.append(p);}return;}
+if((mode==='LINE商品訂貨'||mode==='一般商品訂貨')&&tab==='商品設定'){
+  if(window.openProductSettingsInline){window.openProductSettingsInline(c);}else{c.textContent='商品設定載入失敗，請重新整理頁面';}
+  return;
+}
 if(mode==='LINE商品訂貨'||mode==='一般商品訂貨'){general(c);return;}
 if(tab==='用品設定'){
   if(!state.areas?.length)state.areas=['未分類'];
