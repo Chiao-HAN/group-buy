@@ -3149,6 +3149,21 @@ function base(){
 }
 function button(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b;}
 async function photo(x,img){if(!x.photo)return;const r=await db.storage.from('shop-supply-photos').createSignedUrl(x.photo,600);if(r.data)img.src=r.data.signedUrl;}
+function manageSupplyAreas(){
+ const c=$('shopContent');c.replaceChildren();
+ const title=document.createElement('h3');title.textContent='小分頁管理';c.append(title);
+ async function commit(change,label){if(busy)return;const before=JSON.stringify(state),oldArea=area,wasDirty=dirty;change();dirty=true;if(await save()){setFlash(label);render();}else{state=JSON.parse(before);area=oldArea;dirty=wasDirty;}}
+ function valid(a){if(!a)return false;if(['__proto__','constructor','prototype'].includes(a)){msg('請使用其他名稱');return false;}if(state.areas.includes(a)){msg('小分頁名稱已存在');return false;}return true;}
+ for(const a of state.areas){
+  const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #dce6df';
+  const name=document.createElement('strong');name.textContent=a;name.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere';row.append(name);
+  const rename=button(row,'修改',async()=>{if(busy)return;const n=prompt('修改小分頁名稱',a)?.trim();if(n===a||!valid(n))return;await commit(()=>{state.areas=state.areas.map(v=>v===a?n:v);for(const x of state.items)if(x.area===a)x.area=n;const order=state.supplySettingsOrder;if(order&&Object.prototype.hasOwnProperty.call(order,a)){order[n]=order[a];delete order[a];}if(area===a)area=n;},'已修改小分頁名稱');});
+  const del=button(row,'刪除',async()=>{if(busy)return;if(state.areas.length<=1)return msg('至少保留一個小分頁');if(state.items.some(x=>x.area===a))return msg('請先將此小分頁的用品移至其他小分頁');if(!confirm('確定刪除「'+a+'」？'))return;if(!confirm('再次確認：刪除此空白小分頁？'))return;await commit(()=>{state.areas=state.areas.filter(v=>v!==a);if(state.supplySettingsOrder)delete state.supplySettingsOrder[a];if(area===a)area=state.areas[0];},'已刪除小分頁');});
+  for(const b of [rename,del])b.style.cssText='width:auto;margin:0;padding:8px 12px;font-size:14px';del.style.background='#a44b4b';c.append(row);
+ }
+ button(c,'＋新增小分頁',async()=>{if(busy)return;const n=prompt('新增小分頁名稱')?.trim();if(!valid(n))return;await commit(()=>{state.areas.push(n);area=n;},'已新增小分頁');});
+ button(c,'返回用品設定',()=>{if(!busy)render();});
+}
 function supplySettingsItems(){
  const items=state.items.filter(x=>x.area===area), order=state.supplySettingsOrder?.[area]||[];
  const rank=new Map(order.map((id,i)=>[id,i]));
@@ -3177,7 +3192,7 @@ if(tab==='用品設定'){
   if(!state.areas.includes(area))area=state.areas[0];
   const sub=document.createElement('div');sub.className='shopTabs';c.append(sub);
   for(const a of state.areas){const b=button(sub,a,()=>{area=a;render();});b.className=a===area?'active':'';}
-  button(sub,'＋小分頁',async()=>{const a=prompt('新增小分頁名稱，例如：倉庫、冷凍區、櫃檯')?.trim();if(!a)return;if(state.areas.includes(a))return msg('小分頁名稱已存在');state.areas.push(a);area=a;dirty=true;if(await save())render();});
+  button(sub,'小分頁管理',()=>manageSupplyAreas());
   const add=button(c,'＋新增用品',()=>edit());add.style.marginBottom='10px';
   const items=supplySettingsItems();
   if(!items.length){const p=document.createElement('p');p.textContent='這個小分頁目前沒有用品';c.append(p);}
