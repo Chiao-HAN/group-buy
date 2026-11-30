@@ -57,10 +57,11 @@ html:not([data-gb-view="home"]) #homeOrderStats { display:none !important; }
 </style>
 <script>
 window.gbReadBarcodes=async function(file){
+ const progress=t=>{if(window.gbBarcodeProgress)window.gbBarcodeProgress(t);};
  const url=URL.createObjectURL(file), found=new Set();
  try{const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error('照片無法開啟，請改用相機重新拍攝'));im.src=url;});
  const reader=window.ZXingBrowser?new ZXingBrowser.BrowserMultiFormatReader():null;
- if(!reader&&!window.BarcodeDetector)throw Error('辨識元件未載入，請確認網路');
+ 
  const regions=[[0,0,1,1],[0,.15,1,.7],[0,0,1,.5],[0,.5,1,.5],[.1,.1,.8,.8]];
  for(const [x,y,w,h] of regions){for(const angle of [0,90]){const cv=document.createElement('canvas'),scale=Math.min(1,2200/Math.max(im.width*w,im.height*h)),W=Math.max(1,Math.round(im.width*w*scale)),H=Math.max(1,Math.round(im.height*h*scale));cv.width=angle?H:W;cv.height=angle?W:H;const ctx=cv.getContext('2d',{willReadFrequently:true});if(angle){ctx.translate(H,0);ctx.rotate(Math.PI/2);}ctx.drawImage(im,im.width*x,im.height*y,im.width*w,im.height*h,0,0,W,H);
  for(const variant of [0,1,2]){if(variant){const pixels=ctx.getImageData(0,0,cv.width,cv.height),d=pixels.data;for(let i=0;i<d.length;i+=4){const v=variant===1?d[i]:Math.max(0,Math.min(255,(d[i]-128)*1.7+128));d[i]=d[i+1]=d[i+2]=v;}ctx.putImageData(pixels,0,0);}
@@ -68,7 +69,23 @@ window.gbReadBarcodes=async function(file){
  if(reader){try{const r=await reader.decodeFromImageUrl(cv.toDataURL('image/png'));if(r.getText())found.add(r.getText());}catch{}}
  if(found.size)break;
  }if(found.size)break;}if(found.size)break;}
- if(!found.size)throw Error('未找到條碼，請靠近拍攝、保持清晰並避開反光或筆跡');return [...found];
+ if(found.size)return [...found];
+ progress('條紋未辨識，正在讀取照片中的數字…');
+ if(!window.Tesseract){await new Promise((ok,no)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.onload=ok;script.onerror=()=>no(Error('數字辨識元件載入失敗，請確認網路'));document.head.append(script);});}
+ let worker;
+ try{
+ worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')progress('數字辨識中 '+Math.round(m.progress*100)+'%');}});
+ await worker.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'11'});
+ const candidates=new Set();
+ for(const [x,y,w,h] of [[0,.5,1,.35],[0,.2,1,.8],[0,0,1,1]]){
+ const cv=document.createElement('canvas');const scale=Math.min(2,1800/Math.max(im.width*w,im.height*h));cv.width=Math.round(im.width*w*scale);cv.height=Math.round(im.height*h*scale);const ctx=cv.getContext('2d');ctx.drawImage(im,im.width*x,im.height*y,im.width*w,im.height*h,0,0,cv.width,cv.height);
+ const result=await worker.recognize(cv);for(const v of (result.data.text.match(/\b\d{6,18}\b/g)||[]))candidates.add(v);
+ if(candidates.size)break;
+ }
+ if(!candidates.size)throw Error('條紋及數字皆未辨識，可手動輸入');
+ const verified=[];for(const v of candidates){if(confirm('照片數字辨識：'+v+'\n請與原始條碼核對，完全一致才按確定。'))verified.push(v);}
+ if(!verified.length)throw Error('未確認任何數字');return verified;
+ }finally{if(worker)await worker.terminate();}
  }finally{URL.revokeObjectURL(url);}
 };
 </script>
@@ -3227,7 +3244,7 @@ function barcodeTools(c,input,code){
  const file=document.createElement('input');file.type='file';file.accept='image/*';file.setAttribute('capture','environment');c.append(file);
  const note=document.createElement('p');note.setAttribute('role','status');c.append(note);const tell=t=>{note.textContent=t;msg(t);};
  function show(){let svg=c.querySelector('svg');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');c.append(svg);}const v=input.value.trim();svg.replaceChildren();if(!v)return tell('請先輸入或辨識條碼');try{let format=/^\d{13}$/.test(v)?'EAN13':/^\d{8}$/.test(v)?'EAN8':/^\d{12}$/.test(v)?'UPC':'CODE128';try{JsBarcode(svg,v,{format,width:1.5,height:55});}catch{JsBarcode(svg,v,{format:'CODE128',width:1.5,height:55});tell('以 CODE128 顯示；不代表原始條碼格式');}svg.style.maxWidth='100%';}catch(e){tell('無法顯示條碼：'+e.message);}}
- file.onchange=async()=>{if(!file.files[0])return;tell('辨識中…');file.disabled=true;try{const values=await window.gbReadBarcodes(file.files[0]);const old=c.querySelector('select');if(old)old.remove();if(values.length===1){input.value=values[0];show();tell('辨識成功：'+values[0]+'，請核對原始數字');}else{const sel=document.createElement('select');sel.add(new Option('請選擇辨識到的條碼',''));for(const v of values)sel.add(new Option(v,v));sel.onchange=()=>{if(sel.value){input.value=sel.value;show();tell('已選擇 '+sel.value);}};c.append(sel);tell('辨識到多組條碼，請選擇');}}catch(e){tell('辨識失敗：'+e.message+'，可手動輸入');}finally{file.disabled=false;file.value='';}};
+ file.onchange=async()=>{if(!file.files[0])return;tell('辨識中…');file.disabled=true;window.gbBarcodeProgress=tell;try{const values=await window.gbReadBarcodes(file.files[0]);const old=c.querySelector('select');if(old)old.remove();if(values.length===1){input.value=values[0];show();tell('辨識成功：'+values[0]+'，請核對原始數字');}else{const sel=document.createElement('select');sel.add(new Option('請選擇辨識到的條碼',''));for(const v of values)sel.add(new Option(v,v));sel.onchange=()=>{if(sel.value){input.value=sel.value;show();tell('已選擇 '+sel.value);}};c.append(sel);tell('辨識到多組條碼，請選擇');}}catch(e){tell('辨識失敗：'+e.message+'，可手動輸入');}finally{window.gbBarcodeProgress=null;file.disabled=false;file.value='';}};
  input.addEventListener('change',()=>{if(input.value.trim())show();});
  button(c,'產生內部條碼',()=>{if(input.value.trim())return tell('已有條碼，不覆蓋');let v;do{v='SHOP-'+crypto.randomUUID().slice(0,12).toUpperCase();}while(state.items.some(y=>y.barcode===v));input.value=v;tell('已產生內部條碼');show();});button(c,'顯示條碼',show);
 }
