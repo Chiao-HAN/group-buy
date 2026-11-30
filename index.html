@@ -3149,35 +3149,22 @@ function base(){
 }
 function button(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b;}
 async function photo(x,img){if(!x.photo)return;const r=await db.storage.from('shop-supply-photos').createSignedUrl(x.photo,600);if(r.data)img.src=r.data.signedUrl;}
-function sortedSupplies(){
- const items=state.items.filter(x=>x.area===area), ids=Array.isArray(state.supplySettingsOrder)?state.supplySettingsOrder:[];
- const rank=new Map(ids.map((id,i)=>[String(id),i]));
- return items.sort((a,b)=>(rank.get(String(a.id))??Infinity)-(rank.get(String(b.id))??Infinity));
-}
-async function moveSupply(id,target){
- if(busy||tab!=='用品設定')return;
- const rows=sortedSupplies(), from=rows.findIndex(x=>String(x.id)===String(id)), to=rows.findIndex(x=>String(x.id)===String(target));
- if(from<0||to<0||from===to)return;
- rows.splice(to,0,rows.splice(from,1)[0]);
- const before=state.supplySettingsOrder, wasDirty=dirty, group=new Set(rows.map(x=>String(x.id)));
- state.supplySettingsOrder=[...(Array.isArray(before)?before:[]).filter(id=>!group.has(String(id))),...rows.map(x=>String(x.id))];
- dirty=true;
- if(await save()){setFlash('✓ 已儲存用品排序');render();}else{state.supplySettingsOrder=before;dirty=wasDirty;}
+function supplySettingsItems(){
+ const items=state.items.filter(x=>x.area===area), order=state.supplySettingsOrder?.[area]||[];
+ const rank=new Map(order.map((id,i)=>[id,i]));
+ return items.sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity)||0);
 }
 function supplySortHandle(row,x,host){
- row.dataset.supplyId=String(x.id);
- const controls=document.createElement('div');controls.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';row.append(controls);
- const rows=sortedSupplies(), i=rows.findIndex(z=>z.id===x.id);
- for(const [label,offset] of [['↑ 上移',-1],['↓ 下移',1]]){const b=button(controls,label,()=>moveSupply(x.id,rows[i+offset]?.id));b.style.cssText='width:auto;margin:4px 0;padding:10px';b.disabled=!rows[i+offset];}
- const h=button(controls,'☰ 拖曳',()=>{});h.style.cssText='width:auto;margin:4px 0;padding:12px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab';
- let active=null,dest=null,y=0,frame=0;
- function locate(){const candidates=[...host.querySelectorAll('[data-supply-id]')];candidates.forEach(r=>r.style.outline='');dest=candidates.find(r=>{const b=r.getBoundingClientRect();return y>=b.top&&y<=b.bottom;});if(dest&&dest!==row)dest.style.outline='2px solid #527c65';}
- function tick(){if(active===null)return;if(y<90)window.scrollBy(0,-12);else if(y>window.innerHeight-90)window.scrollBy(0,12);locate();frame=requestAnimationFrame(tick);}
- function clear(){active=null;cancelAnimationFrame(frame);row.style.opacity='';host.querySelectorAll('[data-supply-id]').forEach(r=>r.style.outline='');}
- h.onpointerdown=e=>{if(busy||active!==null)return;e.preventDefault();active=e.pointerId;y=e.clientY;dest=null;try{h.setPointerCapture(e.pointerId);}catch{}row.style.opacity='.65';tick();};
- h.onpointermove=e=>{if(active!==e.pointerId)return;y=e.clientY;locate();};
+ row.dataset.supplyId=x.id;row.style.position='relative';
+ const h=document.createElement('button');h.type='button';h.textContent='⠿';h.setAttribute('aria-label','拖曳排序 '+x.name);h.style.cssText='position:absolute;top:4px;right:4px;width:44px;height:44px;margin:0;padding:0;background:transparent;color:#527c65;font-size:26px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;box-shadow:none;border:0';row.append(h);
+ let active=false,dest=null,y=0,frame=0;
+ const update=()=>{const rows=[...host.querySelectorAll('[data-supply-id]')];rows.forEach(r=>r.style.outline='');dest=rows.find(r=>{const b=r.getBoundingClientRect();return y>=b.top&&y<=b.bottom;})||null;if(dest&&dest!==row)dest.style.outline='2px solid #527c65';};
+ const tick=()=>{if(!active)return;if(y<80)window.scrollBy(0,-12);else if(y>innerHeight-80)window.scrollBy(0,12);update();frame=requestAnimationFrame(tick);};
+ h.onpointerdown=e=>{if(busy||active)return;e.preventDefault();active=true;y=e.clientY;dest=null;h.setPointerCapture(e.pointerId);row.style.opacity='.65';frame=requestAnimationFrame(tick);};
+ h.onpointermove=e=>{if(!active)return;y=e.clientY;update();};
+ const clear=()=>{active=false;cancelAnimationFrame(frame);row.style.opacity='';host.querySelectorAll('[data-supply-id]').forEach(r=>r.style.outline='');};
  h.onpointercancel=clear;h.onlostpointercapture=clear;
- h.onpointerup=e=>{if(active!==e.pointerId)return;y=e.clientY;locate();const target=dest?.dataset.supplyId;clear();if(target)moveSupply(x.id,target);};
+ h.onpointerup=async e=>{if(!active)return;y=e.clientY;update();const target=dest?.dataset.supplyId;clear();if(!target||target===x.id||busy)return;const ids=supplySettingsItems().map(z=>z.id),from=ids.indexOf(x.id),to=ids.indexOf(target);if(from<0||to<0)return;ids.splice(from,1);ids.splice(to,0,x.id);const before=state.supplySettingsOrder,wasDirty=dirty;state.supplySettingsOrder={...before,[area]:ids};dirty=true;if(await save()){setFlash('已儲存用品排序');render();}else{state.supplySettingsOrder=before;dirty=wasDirty;}};
 }
 function render(){base();const c=$('shopContent');if(flash){const f=document.createElement('div');f.className='shopFlash';f.textContent=flash;c.append(f);flash='';}if(tab==='歷史紀錄'){for(const h of state.history.filter(h=>mode==='LINE商品訂貨'?['LINE商品訂貨','一般商品訂貨'].includes(h.mode):h.mode===mode).slice().reverse()){const p=document.createElement('pre');p.textContent=h.date+'\n'+h.lines.join('\n');c.append(p);}return;}
 if((mode==='LINE商品訂貨'||mode==='一般商品訂貨')&&tab==='商品設定'){
@@ -3192,11 +3179,11 @@ if(tab==='用品設定'){
   for(const a of state.areas){const b=button(sub,a,()=>{area=a;render();});b.className=a===area?'active':'';}
   button(sub,'＋小分頁',async()=>{const a=prompt('新增小分頁名稱，例如：倉庫、冷凍區、櫃檯')?.trim();if(!a)return;if(state.areas.includes(a))return msg('小分頁名稱已存在');state.areas.push(a);area=a;dirty=true;if(await save())render();});
   const add=button(c,'＋新增用品',()=>edit());add.style.marginBottom='10px';
-  const items=sortedSupplies();
+  const items=supplySettingsItems();
   if(!items.length){const p=document.createElement('p');p.textContent='這個小分頁目前沒有用品';c.append(p);}
   for(const x of items){
     const card=document.createElement('div');card.style.cssText='border:1px solid #d9e4dc;border-radius:12px;padding:12px;margin:10px 0;background:#fff';
-    const info=document.createElement('div');const name=document.createElement('strong');name.textContent=x.name;info.append(name);if(x.photo){const img=document.createElement('img');img.className='settingsPhoto';img.alt=x.name+'照片';info.append(img);photo(x,img);}showBarcode(info,x.code,x.barcode);
+    const info=document.createElement('div');const name=document.createElement('strong');name.textContent=x.name;name.style.cssText='display:block;padding-right:44px';info.append(name);if(x.photo){const img=document.createElement('img');img.className='settingsPhoto';img.alt=x.name+'照片';info.append(img);photo(x,img);}showBarcode(info,x.code,x.barcode);
     const meta=document.createElement('small');meta.style.display='block';meta.textContent='單位：'+(x.unit||'—')+'｜標準：'+Number(x.target||0);info.append(meta);
     const editBtn=button(card,'修改',()=>edit(x));editBtn.style.cssText='width:auto;margin:8px 0 0;padding:8px 14px';
     card.prepend(info);supplySortHandle(card,x,c);c.append(card);
