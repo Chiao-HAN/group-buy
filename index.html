@@ -3266,13 +3266,16 @@ if(tab==='待訂清單'){
   if(!unconfirmed.length)submit.disabled=true;
   return;
 }
-// 庫存狀況：預設全部，依用品小分頁篩選，不改動原始排序及庫存資料。
+// 庫存狀況：依用品設定的小分頁及已儲存排序顯示，不改動庫存資料。
 const categoryOf=x=>String(x.area||'未分類');
 const categories=[...new Set([...(state.areas||[]).filter(Boolean),...state.items.map(categoryOf),'未分類'])];
 if(stockArea!==null&&!categories.includes(stockArea))stockArea=null;
 const stockTabs=document.createElement('div');stockTabs.className='shopTabs';stockTabs.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:10px 0';stockTabs.setAttribute('aria-label','庫存小分頁');c.append(stockTabs);
 for(const a of [null,...categories]){const b=button(stockTabs,a===null?'全部':a,()=>{stockArea=a;render();});b.className=a===stockArea?'active':'';b.setAttribute('aria-pressed',String(a===stockArea));b.style.cssText='flex:0 0 auto;width:auto;min-width:0;margin:0;padding:9px 12px';}
-const visibleStockItems=state.items.filter(x=>stockArea===null||categoryOf(x)===stockArea);
+const visibleStockItems=(stockArea===null?categories:[stockArea]).flatMap(a=>{
+  const rank=new Map((state.supplySettingsOrder?.[a]||[]).map((id,i)=>[id,i]));
+  return state.items.filter(x=>categoryOf(x)===a).sort((x,y)=>(rank.get(x.id)??Infinity)-(rank.get(y.id)??Infinity)||0);
+});
 if(!visibleStockItems.length){const empty=document.createElement('p');empty.textContent=state.items.length?'這個小分頁目前沒有用品':'目前沒有用品，請先到「用品設定」新增';c.append(empty);}
 for(const x of visibleStockItems){
   const row=document.createElement('div');row.className='shopRow';
