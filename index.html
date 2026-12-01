@@ -3203,8 +3203,8 @@ function manageSupplyAreas(){
  button(c,'＋新增小分頁',async()=>{if(busy)return;const n=prompt('新增小分頁名稱')?.trim();if(!valid(n))return;await commit(()=>{state.areas.push(n);area=n;},'已新增小分頁');});
  button(c,'返回用品設定',()=>{if(!busy)render();});
 }
-function supplySettingsItems(){
- const items=state.items.filter(x=>x.area===area), order=state.supplySettingsOrder?.[area]||[];
+function supplySettingsItems(selectedArea=area){
+ const items=state.items.filter(x=>(x.area||'未分類')===selectedArea), order=state.supplySettingsOrder?.[selectedArea]||[];
  const rank=new Map(order.map((id,i)=>[id,i]));
  return items.sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity)||0);
 }
@@ -3272,10 +3272,7 @@ const categories=[...new Set([...(state.areas||[]).filter(Boolean),...state.item
 if(stockArea!==null&&!categories.includes(stockArea))stockArea=null;
 const stockTabs=document.createElement('div');stockTabs.className='shopTabs';stockTabs.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:10px 0';stockTabs.setAttribute('aria-label','庫存小分頁');c.append(stockTabs);
 for(const a of [null,...categories]){const b=button(stockTabs,a===null?'全部':a,()=>{stockArea=a;render();});b.className=a===stockArea?'active':'';b.setAttribute('aria-pressed',String(a===stockArea));b.style.cssText='flex:0 0 auto;width:auto;min-width:0;margin:0;padding:9px 12px';}
-const visibleStockItems=(stockArea===null?categories:[stockArea]).flatMap(a=>{
-  const rank=new Map((state.supplySettingsOrder?.[a]||[]).map((id,i)=>[id,i]));
-  return state.items.filter(x=>categoryOf(x)===a).sort((x,y)=>(rank.get(x.id)??Infinity)-(rank.get(y.id)??Infinity)||0);
-});
+const visibleStockItems=(stockArea===null?categories:[stockArea]).flatMap(a=>supplySettingsItems(a));
 if(!visibleStockItems.length){const empty=document.createElement('p');empty.textContent=state.items.length?'這個小分頁目前沒有用品':'目前沒有用品，請先到「用品設定」新增';c.append(empty);}
 for(const x of visibleStockItems){
   const row=document.createElement('div');row.className='shopRow';
