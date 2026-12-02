@@ -47,7 +47,7 @@ input[type=checkbox] { width:auto; margin-right:8px; }
 select, textarea { width:100%; padding:12px; font-size:16px; border:1px solid #ccd5cf; border-radius:10px; }
 </style>
 <style>
-body{padding:12px} main:has(#home:not([hidden])){max-width:1200px;margin:12px auto;padding:16px} #home{min-width:0} #workspace{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:start} #sideNav{position:sticky;top:10px;background:#edf4ef;border-radius:12px;padding:10px} #sideNav button{margin:3px 0;padding:10px;text-align:left;background:transparent;color:#34443c} #sideNav button.active{background:#527c65;color:white} #sideNav small{display:block;margin:16px 5px 6px;color:#34443c;font-size:17px;font-weight:800;letter-spacing:.02em} #workspace #home>p:first-child,#workspace #home>p:nth-child(2){display:none} #workspace #home>div.legacy-menu{display:none!important} #navToggle{display:none} #activityTabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0} #activityTabs button{width:auto;flex:1;margin:0;padding:10px;background:#edf4ef;color:#34443c} #activityTabs button.active{background:#527c65;color:white} #quickActivity>details>summary{display:none} #quickActivity>details{padding:8px} #workspace input,#workspace select,#workspace textarea{max-width:100%;min-width:0} #workspace section{min-width:0;overflow-wrap:anywhere} @media(max-width:650px){#workspace{grid-template-columns:minmax(0,1fr);gap:8px} #sideNav{position:static} #navToggle{display:block;margin:0 0 8px} #sideNav.collapsed #navItems{display:none} main:has(#home:not([hidden])){padding:10px} #activityTabs button{font-size:14px;padding:8px}}
+body{padding:12px} main:has(#home:not([hidden])){max-width:1200px;margin:12px auto;padding:16px} #home{min-width:0} #workspace{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:start} #sideNav{position:sticky;top:10px;background:#edf4ef;border-radius:12px;padding:10px} #sideNav button{margin:3px 0;padding:10px;text-align:left;background:transparent;color:#34443c} #sideNav button.active{background:#527c65;color:white} #sideNav small{display:block;margin:16px 5px 6px;color:#34443c;font-size:17px;font-weight:800;letter-spacing:.02em} #workspace #home>p:first-child,#workspace #home>p:nth-child(2){display:none} #workspace #home>div.legacy-menu{display:none!important} #navToggle{display:none} #activityTabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0} #activityTabs button{width:auto;flex:1;margin:0;padding:10px;background:#edf4ef;color:#34443c} #activityTabs button.active{background:#527c65;color:white} #quickActivity>details>summary{display:block;list-style:none;cursor:default;pointer-events:none} #quickActivity>details{padding:8px} #workspace input,#workspace select,#workspace textarea{max-width:100%;min-width:0} #workspace section{min-width:0;overflow-wrap:anywhere} @media(max-width:650px){#workspace{grid-template-columns:minmax(0,1fr);gap:8px} #sideNav{position:static} #navToggle{display:block;margin:0 0 8px} #sideNav.collapsed #navItems{display:none} main:has(#home:not([hidden])){padding:10px} #activityTabs button{font-size:14px;padding:8px}}
 </style><style>.shopTabs{display:flex;flex-wrap:wrap;gap:5px}.shopTabs button{width:auto;flex:1;margin:4px 0;background:#edf4ef;color:#34443c;padding:8px}.shopTabs button.active{background:#527c65;color:white}.shopRow{display:flex;align-items:center;gap:8px;border-bottom:1px solid #ddd;padding:12px 0;flex-wrap:wrap}.shopRow>div:first-of-type{flex:1;min-width:80px}.shopRow small,.shopRow strong{display:block}.shopRow strong{font-size:24px}.shopRow .need{color:#a52b2b}.shopRow img{width:55px;height:65px;object-fit:contain}.shopWheel{width:65px;padding:5px;font-size:22px}.shopRow button{width:auto;margin:0;padding:6px}#shopContent pre{white-space:pre-wrap}</style><script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script><style>.shopRow .need.zero{color:#527c65}.weekDays{display:flex;gap:5px;justify-content:space-between;margin:12px 0}.weekDays label{margin:0;position:relative}.weekDays input{position:absolute;opacity:0;width:1px;height:1px}.weekDays span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#edf4ef;color:#34443c}.weekDays input:checked+span{background:#527c65;color:white}.weekDays input:focus-visible+span{outline:2px solid #34443c}.wheelWrap{width:66px;position:relative;background:#f1f4f1;border-radius:10px}.numberWheel{height:108px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:36px 0;overscroll-behavior:contain;touch-action:pan-y}.numberWheel::-webkit-scrollbar{display:none}.numberWheel>div{height:36px;display:grid;place-items:center;scroll-snap-align:center;font-size:17px;color:#829087}.numberWheel>div.chosen{font-size:24px;font-weight:700;color:#34443c;background:#dce9df;border-radius:7px}.shopRow .stock{text-align:center}.supplyPhoto{width:78px!important;height:78px!important;border-radius:10px;object-fit:cover!important;background:#f2f4f2;border:1px solid #e1e6e2;flex:0 0 78px}.pendingCard{border:1px solid #d9e4dc;border-radius:14px;padding:12px;margin:10px 0;background:#fff}.pendingTop{display:flex;align-items:center;gap:12px}.pendingInfo{flex:1;min-width:0}.pendingQty{min-width:88px;text-align:center;background:#edf4ef;border-radius:12px;padding:10px 8px}.pendingQty small{display:block;color:#6f7f76}.pendingQty strong{font-size:26px;display:block;color:#34443c}.shopFlash{position:sticky;top:6px;z-index:5;padding:10px 12px;margin:8px 0 12px;border-radius:10px;background:#dce9df;color:#294537;font-weight:700;border:1px solid #b9d0c0}.settingsPhoto{width:88px;height:88px;border-radius:10px;object-fit:cover;background:#f2f4f2;border:1px solid #e1e6e2;margin:8px 0;display:block}</style>
 <style id="gb-view-guard">
 html:not([data-gb-view="home"]) #latestNotifications,
@@ -613,6 +613,7 @@ db.auth.onAuthStateChange(() => {
       const edit = document.createElement("button");
       edit.textContent = "修改活動";
       edit.onclick = () => {
+        if(window.openQuickActivityEdit){window.openQuickActivityEdit(a);return;}
         editingId = a.id;
         el("actName").value = a.activity_name || "";
         el("actStart").value = a.start_date || "";
@@ -2403,12 +2404,14 @@ db.auth.onAuthStateChange(() => {
 
     <details open>
       <summary>② 商品及價格（可直接新增）</summary>
+      <details id="qaNewProduct" open><summary>＋ 新增商品</summary>
       <label>新商品名稱（不必先建立商品）</label>
       <input id="qaManualName" placeholder="例如：巧克力雪糕">
       <label>商品品號（選填）</label>
       <input id="qaManualCode" placeholder="可留空">
       <button type="button" id="qaManualAdd">＋ 加入本次活動商品</button>
-      <small>也可在下方搜尋既有商品；只建立活動時可暫不加入商品。</small>
+      <small>也可在下方搜尋既有商品；只建立活動時可暫不加入商品。</small></details>
+      <button type="button" id="qaBrowse">搜尋／加入既有商品</button>
 
       <input id="qaSearch"
         placeholder="搜尋商品名稱或編號">
@@ -2592,6 +2595,7 @@ db.auth.onAuthStateChange(() => {
     check.onchange = () => {
       fields.hidden = !check.checked;
       updateSelected();
+      filterProducts();
     };
 
     row.append(label, fields);
@@ -2608,12 +2612,12 @@ db.auth.onAuthStateChange(() => {
     el('qaManualName').value='';el('qaManualCode').value='';el('qaMessage').textContent='已加入本次活動，請設定價格';
   };
 
-  let loaded = false;
-
-  button.onclick = async () => {
-    box.hidden = !box.hidden;
-    if (box.hidden) return;
-    if (loaded) return;
+  let loaded = false, loading = false, browse = true;
+  function filterProducts(){const keyword=el('qaSearch').value.trim().toLowerCase();for(const row of box.querySelectorAll('.quick-product'))row.hidden=!row.querySelector('.qaCheck').checked&&(!browse||!row.dataset.search.includes(keyword));}
+  el('qaBrowse').onclick=()=>{browse=!browse;el('qaSearch').hidden=!browse;filterProducts();};
+  function resetQuickForm(){box.editContext=null;box.querySelector('h2').textContent='新增活動｜精簡設定';el('qaSave').textContent='儲存全部設定';el('qaName').value='';el('qaStart').value=today();el('qaEnd').value=today();el('qaNotes').value='';el('qaManualName').value='';el('qaManualCode').value='';el('qaSearch').value='';el('qaNewProduct').open=true;browse=true;el('qaSearch').hidden=false;for(const row of box.querySelectorAll('.quick-product')){if(row.dataset.manual){row.remove();continue;}row.querySelector('.qaCheck').checked=false;row.querySelector('.qaCompactProduct').hidden=true;row.querySelector('.qaPrice').value='';row.querySelector('.qaCode').value='';row.querySelector('.qaSingle').checked=true;}el('qaUsePromo').checked=false;el('qaPromoFields').hidden=true;window.resetQuickPromos();updateSelected();filterProducts();}
+  async function loadQuickProducts(){
+    if (loaded) return true;
 
     el("qaMessage").textContent = "讀取商品中…";
 
@@ -2624,7 +2628,7 @@ db.auth.onAuthStateChange(() => {
 
     if (error) {
       el("qaMessage").textContent = error.message;
-      return;
+      return false;
     }
 
     for(const row of el('qaProducts').querySelectorAll('.quick-product:not([data-manual])'))row.remove();
@@ -2635,20 +2639,22 @@ db.auth.onAuthStateChange(() => {
 
     loaded = true;
 
-    el("qaMessage").textContent =
-      "可直接新增商品，或選擇既有商品。";
-  };
-
-  el("qaSearch").oninput = () => {
-    const keyword = el("qaSearch").value
-      .trim().toLowerCase();
-
-    box.querySelectorAll(".quick-product")
-      .forEach(row => {
-        row.hidden =
-          !row.dataset.search.includes(keyword);
-      });
-  };
+    el("qaMessage").textContent = "可直接新增商品，或選擇既有商品。";
+    return true;
+  }
+  button.onclick=async()=>{if(loading||el('qaSave').disabled)return;if(!box.hidden&&!box.editContext){box.hidden=true;return;}if(!box.hidden&&box.editContext&&!confirm('放棄目前修改，新增活動？'))return;loading=true;el('qaSave').disabled=true;box.hidden=false;try{resetQuickForm();if(!await loadQuickProducts())throw Error('商品讀取失敗');}catch(e){el('qaMessage').textContent=e.message;}finally{loading=false;el('qaSave').disabled=false;}};
+  window.openQuickActivityEdit=async a=>{if(loading||el('qaSave').disabled)return;if(!box.hidden&&!confirm('切換活動？尚未儲存的設定將清除。'))return;loading=true;el('qaSave').disabled=true;box.hidden=false;resetQuickForm();box.querySelector('h2').textContent='修改活動｜精簡設定';el('qaSave').textContent='儲存修改';el('qaMessage').textContent='讀取原活動資料…';box.scrollIntoView({block:'start'});let ok=false;try{
+    if(!await loadQuickProducts())throw Error('商品讀取失敗');
+    const [pr,pm]=await Promise.all([db.from('activity_products').select('*,products(product_name,product_code)').eq('activity_id',a.id),db.from('promotions').select('*').eq('activity_id',a.id)]);if(pr.error)throw pr.error;if(pm.error)throw pm.error;
+    const allProducts=pr.data||[],allPromos=pm.data||[];const lr=allPromos.length?await db.from('promotion_products').select('*').in('promotion_id',allPromos.map(p=>p.id)):{data:[]};if(lr.error)throw lr.error;
+    box.editContext={activity:a,products:allProducts,promos:allPromos,links:lr.data||[]};
+    el('qaName').value=a.activity_name||'';el('qaStart').value=a.start_date||'';el('qaEnd').value=a.end_date||'';el('qaNotes').value=a.notes||'';
+    for(const p of allProducts.filter(p=>p.is_available!==false)){let row=[...box.querySelectorAll('.quick-product')].find(r=>String(r.querySelector('.qaCheck').value)===String(p.product_id));if(!row){addProduct({id:p.product_id,product_name:p.products?.product_name||'商品',product_code:p.products?.product_code||''});row=el('qaProducts').lastElementChild;}row.querySelector('.qaCheck').checked=true;row.querySelector('.qaCompactProduct').hidden=false;row.querySelector('.qaPrice').value=p.activity_price??'';row.querySelector('.qaCode').value=p.option_code||'';row.querySelector('.qaSingle').checked=p.allow_single_purchase!==false;}
+    const activePromos=allPromos.filter(p=>p.is_active!==false);el('qaPromoGroups').replaceChildren();for(const p of activePromos){const g=addPromo(),f=k=>g.querySelector('[data-field="'+k+'"]');g.dataset.editId=p.id;f('qaPromoType').value=p.promotion_type;f('qaPromoType').onchange();f('qaQty').value=p.min_quantity;f('qaValue').value=({bundle_price:p.bundle_price,discount_rate:p.discount_rate==null?'':Number(p.discount_rate)*100,second_item_price:p.second_item_price,discount_amount:p.discount_amount})[p.promotion_type]??'';f('qaPromoCode').value=p.option_code||'';f('qaMode').value=p.purchase_mode||'automatic';f('qaMix').checked=!!p.allow_mix;f('qaRepeat').checked=!!p.repeat_discount;const links=box.editContext.links.filter(l=>String(l.promotion_id)===String(p.id)&&l.is_active!==false);f('qaFixed').checked=links.some(l=>l.required_quantity!=null);for(const c of g.querySelectorAll('.qaEligibleCheck')){const ap=allProducts.find(x=>String(x.product_id)===String(c.value));const l=links.find(x=>String(x.activity_product_id)===String(ap?.id));c.checked=!!l;if(l?.required_quantity!=null)c.parentElement.querySelector('.qaRequired').value=l.required_quantity;c.onchange();}g.dispatchEvent(new Event('change'));g.open=false;}
+    if(!activePromos.length)addPromo();el('qaUsePromo').checked=!!activePromos.length;el('qaPromoFields').hidden=!activePromos.length;updateSelected();el('qaNewProduct').open=false;browse=false;el('qaSearch').hidden=true;filterProducts();el('qaMessage').textContent='已帶入原活動資料；修改後按儲存修改。';ok=true;
+  }catch(e){box.editContext=null;el('qaMessage').textContent='讀取失敗：'+e.message+'；未變更資料。';}finally{loading=false;el('qaSave').disabled=!ok;if(!ok){box.hidden=true;el('actMsg').textContent=el('qaMessage').textContent;alert(el('qaMessage').textContent);el('qaSave').disabled=false;}}};
+  el('qaSearch').oninput=filterProducts;
+  el('actBack').addEventListener('click',()=>{box.hidden=true;box.editContext=null;});
 
   el("qaUsePromo").onchange = () => {
     el("qaPromoFields").hidden =
@@ -2658,6 +2664,7 @@ db.auth.onAuthStateChange(() => {
   db.auth.onAuthStateChange((event, session) => {
     if (!session) {
       loaded = false;
+      box.editContext=null;
       box.hidden = true;
       el("qaProducts").replaceChildren();
       window.resetQuickPromos();
@@ -2835,7 +2842,7 @@ db.auth.onAuthStateChange(() => {
           repeat_discount: f("qaRepeat").checked,
           is_active: true
         };
-        promos.push({promo,eligible,required:fixed?required:null});
+        promos.push({promo,eligible,required:fixed?required:null,editId:group.dataset.editId||null});
       }
       const automaticProducts=new Set();
       for(const {promo,eligible} of promos) if(promo.purchase_mode==="automatic") for(const id of eligible){if(automaticProducts.has(id))throw Error("同一商品不可同時設定多組自動優惠，請使用不同優惠代號的整組購買");automaticProducts.add(id);}
@@ -2854,6 +2861,8 @@ db.auth.onAuthStateChange(() => {
       return;
     }
 
+    const edit=box.editContext;
+    if(edit&&!confirm('確定修改原活動？既有訂單不會直接重寫，但後續新增或重新計價可能使用新優惠。'))return;
     save.disabled = true;
 
     const controls = [
@@ -2866,6 +2875,7 @@ db.auth.onAuthStateChange(() => {
     msg.textContent = "正在建立活動，請稍候…";
 
     let activityId = null;
+    const undo=[];
     const promotionIds = [];
     const createdProductIds=[];
 
@@ -2881,6 +2891,18 @@ db.auth.onAuthStateChange(() => {
       }
       for(const p of products)if(manualMap.has(String(p.product_id)))p.product_id=manualMap.get(String(p.product_id));
       for(const group of promos){group.eligible=group.eligible.map(id=>manualMap.get(id)||id);if(group.required)group.required=Object.fromEntries(Object.entries(group.required).map(([id,n])=>[manualMap.get(id)||id,n]));}
+      if(edit){
+        const id=edit.activity.id;
+        const verify=async query=>{const r=await query.select('id').single();if(r.error)throw r.error;return r.data.id;};
+        const update=async(table,old,values)=>{const before=Object.fromEntries(Object.keys(values).map(k=>[k,old[k]??null]));await verify(db.from(table).update(values).eq('id',old.id));undo.push(()=>verify(db.from(table).update(before).eq('id',old.id)));};
+        const insert=async(table,values)=>{const newId=await verify(db.from(table).insert(values));undo.push(async()=>{const r=await db.from(table).delete().eq('id',newId);if(r.error)throw r.error;});return newId;};
+        await update('activities',edit.activity,{activity_name:name,start_date:start,end_date:end,notes:el('qaNotes').value.trim()});
+        const productMap=new Map();for(const p of products){const old=edit.products.find(x=>String(x.product_id)===String(p.product_id));const apId=old?(await update('activity_products',old,p),old.id):await insert('activity_products',{...p,activity_id:id});productMap.set(String(p.product_id),apId);}
+        for(const p of edit.products.filter(x=>x.is_available!==false&&!productMap.has(String(x.product_id))))await update('activity_products',p,{is_available:false});
+        const kept=new Set();for(const {promo,eligible,required,editId} of promos){const old=edit.promos.find(p=>String(p.id)===String(editId));const pid=old?(await update('promotions',old,promo),old.id):await insert('promotions',{...promo,activity_id:id});kept.add(String(pid));const existing=edit.links.filter(l=>String(l.promotion_id)===String(pid));const chosen=new Set();for(const productId of eligible){const ap=productMap.get(String(productId));if(!ap)throw Error('找不到優惠商品');chosen.add(String(ap));const link=existing.find(l=>String(l.activity_product_id)===String(ap));const values={required_quantity:required?required[String(productId)]:null,is_active:true};if(link)await update('promotion_products',link,values);else await insert('promotion_products',{promotion_id:pid,activity_product_id:ap,...values});}for(const l of existing.filter(l=>l.is_active!==false&&!chosen.has(String(l.activity_product_id))))await update('promotion_products',l,{is_active:false});}
+        for(const p of edit.promos.filter(p=>p.is_active!==false&&!kept.has(String(p.id))))await update('promotions',p,{is_active:false});
+        box.editContext=null;box.hidden=true;home.dispatchEvent(new Event('activities-updated'));alert('活動修改成功');return;
+      }
       const { data: activity, error: activityError } =
         await db.from("activities")
           .insert({
@@ -2964,6 +2986,7 @@ db.auth.onAuthStateChange(() => {
 
     } catch (e) {
       let cleanupOK = true;
+      if(edit){for(const action of undo.reverse()){try{await action();}catch(e){cleanupOK=false;}}if(cleanupOK&&createdProductIds.length){try{const r=await db.from('products').delete().in('id',createdProductIds);if(r.error)throw r.error;}catch(e){cleanupOK=false;}}msg.textContent='修改失敗：'+e.message+(cleanupOK?'；已嘗試還原，請重新讀取確認。':'；部分資料可能已變更，請勿重複儲存。');if(!cleanupOK){box.editContext=null;box.hidden=true;alert(msg.textContent);}return;}
 
       if (activityId) {
         try {
@@ -3083,7 +3106,7 @@ db.auth.onAuthStateChange(() => {
 
   const oldForm = el("actForm");
   if (oldForm) { const h = oldForm.previousElementSibling; if(h?.tagName === "H3") advanced.append(h); advanced.append(oldForm, el("actMsg")); }
-  el("actList").addEventListener("click", e => { if(e.target.textContent === "修改活動") { advanced.hidden = false; advanced.open = true; } });
+  // Existing activities open the shared compact editor directly.
   const heading = quick.querySelector("h2");
 
   if (heading) {
@@ -3140,8 +3163,7 @@ function group(label,entries){if(label){const h=document.createElement('small');
 const find=t=>original.find(b=>b.textContent.includes(t));
 group('',[['首頁',null]]);group('團購管理',['團購活動','喊單匯入','客人訂單'].map(t=>[t,find(t)]));group('訂貨管理',[['LINE商品訂貨',null],['門市自用品',null]]);group('到貨與出貨',['到貨管理','到貨通知','預購商品','標籤列印','出貨核對','條碼結帳'].map(t=>[t,find(t)]));
 for(const id of ['productBack','actBack'])document.getElementById(id).addEventListener('click',()=>{current='';buttons.forEach(b=>b.classList.remove('active'));});
-const quick=document.getElementById('quickActivity');const details=[...quick.querySelectorAll(':scope > details')];const tabs=document.createElement('div');tabs.id='activityTabs';quick.querySelector('h2').after(tabs);
-const names=['活動資訊','活動商品','優惠設定'];names.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{details[i].open=true;details[i].scrollIntoView({block:'start',behavior:'smooth'});};tabs.append(b);});details.forEach(d=>{d.hidden=false;d.open=true;});
+const quick=document.getElementById('quickActivity');for(const d of quick.querySelectorAll(':scope > details')){d.hidden=false;d.open=true;}
 // Keep the sidebar hidden before login, without changing existing auth handlers.
 const exit=document.createElement('button');exit.type='button';exit.textContent='登出';exit.style.cssText='margin-top:20px;border-top:1px solid #ccd5cf';exit.onclick=()=>{if(confirm('確定登出？'))logoutButton.click();};items.append(exit);logoutButton.style.display='none';
 const sync=()=>{nav.hidden=home.hidden;shell.style.display=home.hidden?'none':'';if(home.hidden){current='';placeholder.hidden=true;buttons.forEach(b=>b.classList.remove('active'));}else if(!current){buttons.find(b=>b.textContent==='首頁')?.click();}};new MutationObserver(sync).observe(home,{attributes:true,attributeFilter:['hidden']});sync();
