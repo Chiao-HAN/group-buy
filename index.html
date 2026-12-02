@@ -58,7 +58,9 @@ html:not([data-gb-view="home"]) #homeOrderStats { display:none !important; }
 <style>.compactSupplyCard{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:start;gap:10px;border:1px solid #d9e4dc;border-radius:12px;padding:10px;margin:8px 0;background:#fff}.compactSupplyPic{width:76px;height:76px;border-radius:8px;background:#f2f4f2;display:grid;place-items:center;color:#829087;font-size:12px;overflow:hidden}.compactSupplyPic img{width:100%;height:100%;object-fit:cover;display:block}.compactSupplyInfo{min-width:0}.compactSupplyInfo .compactSupplyName{display:block;padding-right:38px;min-height:24px;overflow-wrap:anywhere}.compactSupplyInfo small{display:block;font-size:13px;line-height:1.35;overflow-wrap:anywhere}.compactSupplyInfo svg{display:block;max-width:100%;width:auto;height:auto;max-height:40px;margin:3px 0}</style><style id="gb-dec02-compact">
 #quickActivity details{padding:10px;margin:8px 0}#quickActivity label{margin-top:6px}#quickActivity input:not([type=checkbox]),#quickActivity select{padding:9px;margin:3px 0 7px;min-width:0}#quickActivity button{margin-top:8px;padding:10px}#quickActivity .qaCompactProduct{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}#quickActivity .qaCompactProduct[hidden]{display:none!important}#quickActivity .qaCompactProduct label:last-child{grid-column:1/-1}#quickActivity .qaPromoGroup{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}#quickActivity .qaPromoGroup:not([open]){display:block}#quickActivity .qaPromoGroup>summary,#quickActivity .qaPromoGroup>h4,#quickActivity .qaPromoGroup>[data-field=qaEligible],#quickActivity .qaPromoGroup>label,#quickActivity .qaPromoGroup>button{grid-column:1/-1}#quickActivity .qaPromoGroup>[data-field=qaEligible] label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#quickActivity .qaPromoGroup>[data-field=qaEligible] input.qaRequired{width:76px!important}#quickActivity .qaOverviewRow{background:#edf4ef;color:#34443c;text-align:left;font-size:14px;margin:3px 0}#quickActivity .qaHint{font-size:13px;text-align:left;color:#52695a}#quickActivity .qaPromoGroup:not([open])>:not(summary){display:none!important}#quickActivity .quick-product{padding:6px 0}#quickActivity .qaPromoGroup>summary{overflow-wrap:anywhere}
 </style>
-</head>
+<style>
+#quickActivity .qaPromoGroup[open]{display:block!important}#quickActivity .qaCore{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px}#quickActivity .qaCore .qaPair{min-width:0}#quickActivity .qaCore label{display:block}#quickActivity .qaCore input,#quickActivity .qaCore select{width:100%;box-sizing:border-box}#quickActivity .qaAdvanced{background:#f6f8f6}#quickActivity .qaAdvanced summary{font-size:14px}#quickActivity .qaPromoGroup>summary{font-weight:700;padding:8px;background:#edf4ef;border-radius:8px}#quickActivity .qaPromoGroup:not([open]){padding:8px!important}#quickActivity .qaPromoGroup .qaEligibleCheck{flex:none} .stockKeyButton{width:100%!important;min-width:48px;margin:4px 0!important;padding:12px 4px!important;background:#dce8de!important;color:#34443c!important;font-size:24px!important;font-weight:bold;touch-action:manipulation}.stockPadOverlay{position:fixed;inset:0;background:#0007;z-index:10000;display:flex;align-items:center;justify-content:center;padding:12px}.stockPad{background:#f1f5f2;color:#34443c;border-radius:18px;padding:14px;width:min(360px,100%);max-height:90vh;overflow:auto;box-shadow:0 6px 30px #0003}.stockPad h3{margin:0 0 8px;overflow-wrap:anywhere}.stockPadValue{background:white;border-radius:10px;padding:10px;text-align:right;font-size:32px;font-weight:bold}.stockPadGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}.stockPad button{margin:0!important;min-height:44px;touch-action:manipulation}.stockPadGrid button{background:white!important;color:#34443c!important;font-size:23px;padding:8px!important}.stockPadActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style><script>function gbPromoName(type,qty,raw,fixed=false){if(String(raw).trim()==='')return '';const v=Number(raw);if(!Number.isFinite(v))return '';switch(type){case 'bundle_price':return (fixed?'指定組合':'')+qty+'件'+v+'元';case 'discount_rate':return qty+'件'+Number((v/10).toFixed(4))+'折';case 'second_item_price':return '第二件'+v+'元';case 'discount_amount':return '滿'+qty+'件折'+v+'元';default:return '';}}</script></head>
 <body>
 <main>
 <h1>團購訂單小幫手</h1>
@@ -890,8 +892,7 @@ db.auth.onAuthStateChange(() => {
     <label>選擇團購活動</label>
     <select id="prActivity"></select>
 
-    <label>優惠名稱</label>
-    <input id="prName" placeholder="例如：雪糕4支118元">
+    <input type="hidden" id="prName">
 
     <label>優惠類型</label>
     <select id="prType">
@@ -1049,7 +1050,7 @@ db.auth.onAuthStateChange(() => {
 
   el("prSave").onclick = async () => {
     const save = el("prSave");
-    const name = el("prName").value.trim();
+    const name = gbPromoName(el("prType").value,el("prQty").value,el("prValue").value,el("prMix").value==="fixed");
     const activity = el("prActivity").value;
     const type = el("prType").value;
     const qty = Number(el("prQty").value);
@@ -1286,8 +1287,7 @@ db.auth.onAuthStateChange(() => {
       editor.hidden = true;
 
       editor.innerHTML = `
-        <label>優惠名稱</label>
-        <input class="editName">
+        <input type="hidden" class="editName">
 
         <label>優惠價格／折扣</label>
         <input class="editValue"
@@ -1326,7 +1326,7 @@ db.auth.onAuthStateChange(() => {
       };
 
       field("editSave").onclick = async () => {
-        const name = field("editName").value.trim();
+        const name = gbPromoName(p.promotion_type,p.min_quantity,field("editValue").value);
         const raw = field("editValue").value;
         const value = Number(raw);
         const message = field("editMessage");
@@ -2428,15 +2428,13 @@ db.auth.onAuthStateChange(() => {
 
       <div id="qaPromoFields" hidden>
         <p class="qaHint">整組喊單的 A／B／C 請設定在優惠代號，不要與單件代號重複。</p>
-        <div id="qaPromoOverview"></div><div id="qaPromoGroups"></div>
+        <div id="qaPromoOverview" hidden></div><div id="qaPromoGroups"></div>
         <button type="button" id="qaAddFixed">＋ 新增指定組合（A／B／C）</button>
         <button type="button" id="qaAddPromo">＋ 新增其他優惠</button>
       </div>
       <template id="qaPromoTemplate">
 
-        <label>優惠名稱</label>
-        <input data-field="qaPromoName"
-          placeholder="例如：4支118元">
+        <input type="hidden" data-field="qaPromoName">
 
         <label>優惠類型</label>
         <select data-field="qaPromoType">
@@ -2540,14 +2538,15 @@ db.auth.onAuthStateChange(() => {
     const title=document.createElement('summary');title.textContent='優惠設定（點此收合）';const remove=document.createElement('button');remove.type='button';remove.textContent='移除此組';remove.onclick=()=>{group.remove();if(!el('qaPromoGroups').children.length) addPromo();refreshOverview();};
     group.append(title,el('qaPromoTemplate').content.cloneNode(true),remove);el('qaPromoGroups').append(group);
     const children=[...group.children];for(let j=1;j<children.length-1;j++){const a=children[j],b=children[j+1];if(a.tagName==='LABEL'&&b&&['INPUT','SELECT'].includes(b.tagName)){const wrap=document.createElement('div');wrap.className='qaPair';a.before(wrap);wrap.append(a,b);j++;}}
+    const core=document.createElement('div');core.className='qaCore';title.after(core);for(const k of ['qaPromoCode','qaValue','qaPromoType','qaQty']){core.append(group.querySelector('[data-field="'+k+'"]').closest('.qaPair'));}const advanced=document.createElement('details');advanced.className='qaAdvanced';const advTitle=document.createElement('summary');advTitle.textContent='進階設定（購買方式、混搭、重複優惠）';advanced.append(advTitle);for(const k of ['qaMode','qaMix','qaRepeat']){const input=group.querySelector('[data-field="'+k+'"]');advanced.append(input.closest('.qaPair')||input.closest('label'));}group.querySelector('h4').before(advanced);
     const f=k=>group.querySelector('[data-field="'+k+'"]');
     f('qaPromoType').onchange=()=>{const type=f('qaPromoType').value;f('qaValueLabel').textContent=({bundle_price:'組合優惠價格',discount_rate:'折扣百分比（79折輸入79）',second_item_price:'第二件價格',discount_amount:'折抵金額'})[type];f('qaQty').disabled=type==='second_item_price';if(type==='second_item_price')f('qaQty').value=2;};
     f('qaPromoCode').oninput=()=>{if(f('qaPromoCode').value.trim())f('qaMode').value='bundle';};
     f('qaFixed').onchange=()=>{if(f('qaFixed').checked){f('qaMode').value='bundle';f('qaMix').checked=true;}updateSelected();};
-    const refreshSummary=()=>{const code=f('qaPromoCode').value.trim(),name=f('qaPromoName').value.trim(),value=f('qaValue').value;const items=[...group.querySelectorAll('.qaEligibleCheck:checked')].map(c=>{const selected=[...box.querySelectorAll('.qaCheck')].find(x=>x.value===c.value);return (selected?.dataset.name||'商品')+(f('qaFixed').checked?' × '+c.parentElement.querySelector('.qaRequired').value:'');});title.textContent=[code,name,items.join('、'),value!==''?(f('qaPromoType').value==='discount_rate'?value+'%':value+'元'):''].filter(Boolean).join('｜')||'優惠設定（點此展開／收合）';};
+    const refreshSummary=()=>{const code=f('qaPromoCode').value.trim(),value=f('qaValue').value,name=gbPromoName(f('qaPromoType').value,f('qaQty').value,value,f('qaFixed').checked);f('qaPromoName').value=name;const items=[...group.querySelectorAll('.qaEligibleCheck:checked')].map(c=>{const selected=[...box.querySelectorAll('.qaCheck')].find(x=>x.value===c.value);return (selected?.dataset.name||'商品')+(f('qaFixed').checked?' × '+c.parentElement.querySelector('.qaRequired').value:'');});title.textContent=[code,name,items.join('、'),value!==''?(f('qaPromoType').value==='discount_rate'?value+'%':value+'元'):''].filter(Boolean).join('｜')||'優惠設定（點此展開／收合）';};
     group.addEventListener('input',refreshSummary);group.addEventListener('change',refreshSummary);group.addEventListener('toggle',refreshSummary);
     if(fast){f('qaPromoType').value='bundle_price';f('qaMode').value='bundle';f('qaFixed').checked=true;f('qaMix').checked=true;group.dataset.fast='true';const used=new Set([...box.querySelectorAll('.qaCode,[data-field=qaPromoCode]')].map(i=>i.value.trim().toUpperCase()));f('qaPromoCode').value=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(c=>!used.has(c))||'';f('qaPromoName').value='組合 '+f('qaPromoCode').value;f('qaQty').value=1;}
-    const sum=()=>{if(group.dataset.fast){const n=[...group.querySelectorAll('.qaEligibleCheck:checked')].reduce((t,c)=>t+Number(c.parentElement.querySelector('.qaRequired').value||0),0);if(n>0)f('qaQty').value=n;}refreshSummary();refreshOverview();};group.addEventListener('input',sum);group.addEventListener('change',sum);
+    const sum=()=>{if(f('qaFixed').checked){const n=[...group.querySelectorAll('.qaEligibleCheck:checked')].reduce((t,c)=>t+Number(c.parentElement.querySelector('.qaRequired').value||0),0);if(n>0)f('qaQty').value=n;}refreshSummary();refreshOverview();};group.addEventListener('input',sum);group.addEventListener('change',sum);
     updateSelected();sum();return group;
   }
   function refreshOverview(){const o=el('qaPromoOverview');o.replaceChildren();for(const g of box.querySelectorAll('.qaPromoGroup')){const f=k=>g.querySelector('[data-field="'+k+'"]');const code=f('qaPromoCode').value.trim(),val=f('qaValue').value;if(!code&&!val)continue;const b=document.createElement('button');b.type='button';b.className='qaOverviewRow';const items=[...g.querySelectorAll('.qaEligibleCheck:checked')].map(c=>([...box.querySelectorAll('.qaCheck')].find(x=>x.value===c.value)?.dataset.name||'商品')+(f('qaFixed').checked?' × '+c.parentElement.querySelector('.qaRequired').value:''));b.textContent=(code||'自動')+'｜'+(items.join('、')||'尚未選商品')+'｜'+(val===''?'待填價格':val+(f('qaPromoType').value==='discount_rate'?'%':' 元'));b.onclick=()=>{g.open=true;g.scrollIntoView({block:'start',behavior:'smooth'});};o.append(b);}}
@@ -2775,8 +2774,7 @@ db.auth.onAuthStateChange(() => {
 
       if (el("qaUsePromo").checked) for(const group of box.querySelectorAll(".qaPromoGroup")) {
         const f=k=>group.querySelector('[data-field="'+k+'"]');
-        const promoName =
-          f("qaPromoName").value.trim();
+        const promoName = gbPromoName(f("qaPromoType").value,f("qaQty").value,f("qaValue").value,f("qaFixed").checked);
 
         const type = f("qaPromoType").value;
         const mode = f("qaMode").value;
@@ -3168,6 +3166,10 @@ const isConfirmedToday=x=>state.confirmed?.[x.id]===today()+":"+x.stock+":"+x.ta
 const pending=x=>need(x)>0;
 function showBarcode(c,code,value){const d=document.createElement("small");d.textContent="品號："+(code||"—");c.append(d);if(!value){const t=document.createElement('small');t.textContent='未設定條碼';c.append(t);return;}const t=document.createElement("small");t.textContent="條碼："+value;c.append(t);try{const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");JsBarcode(svg,String(value),{format:"CODE128",width:1.5,height:40,displayValue:false});svg.style.maxWidth="100%";svg.style.height="auto";c.append(svg);}catch(e){}}
 function eligible(f){if(!f||f.type==='每天')return true;if(f.type==='手動')return false;const d=new Date();if(f.type==='指定星期')return f.days.split(',').map(Number).includes(d.getDay()||7);if(f.type==='每月指定日')return f.days.split(',').map(Number).includes(d.getDate());if(f.type==='每隔N天'){const n=Number(f.days),a=Date.parse(f.start),b=Date.parse(today());return n>0&&Number.isFinite(a)&&b>=a&&((b-a)/86400000)%n===0;}return false;}
+function stockKeypad(v,name,cb){
+ const button=document.createElement('button');button.type='button';button.className='stockKeyButton';let current=Math.max(0,Number(v)||0);button.textContent=current;button.setAttribute('aria-label',name+' 現貨 '+current+'，點擊修改');
+ button.onclick=()=>{if(document.querySelector('.stockPadOverlay'))return;let draft=String(current),fresh=true;const overlay=document.createElement('div');overlay.className='stockPadOverlay';const pad=document.createElement('div');pad.className='stockPad';pad.setAttribute('role','dialog');pad.setAttribute('aria-modal','true');pad.setAttribute('aria-label','輸入現貨數量');const title=document.createElement('h3');title.textContent=name+'｜現貨';const display=document.createElement('div');display.className='stockPadValue';display.setAttribute('aria-live','polite');display.textContent=draft;const grid=document.createElement('div');grid.className='stockPadGrid';const actions=document.createElement('div');actions.className='stockPadActions';const oldOverflow=document.body.style.overflow;function close(){overlay.remove();document.body.style.overflow=oldOverflow;document.removeEventListener('keydown',escKey);button.focus({preventScroll:true});}function escKey(e){if(e.key==='Escape')close();}function add(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b;}for(const k of ['7','8','9','4','5','6','1','2','3','C','0','⌫'])add(grid,k,()=>{if(k==='C'){draft='0';fresh=true;}else if(k==='⌫'){draft=draft.slice(0,-1)||'0';fresh=false;}else{draft=fresh||draft==='0'?k:(draft+k).slice(0,9);fresh=false;}display.textContent=draft;});const cancel=add(actions,'取消',close);cancel.style.background='#77877c';add(actions,'確認數量 ✓',()=>{const n=Number(draft);if(!Number.isSafeInteger(n)||n<0)return;if(n!==current){cb(n);dirty=true;current=n;button.textContent=n;button.setAttribute('aria-label',name+' 現貨 '+n+'，點擊修改');}close();});pad.append(title,display,grid,actions);overlay.append(pad);overlay.onclick=e=>{if(e.target===overlay)close();};document.body.append(overlay);document.body.style.overflow='hidden';document.addEventListener('keydown',escKey);cancel.focus({preventScroll:true});};return button;
+}
 function wheel(v,cb){const wrap=document.createElement('div');wrap.className='wheelWrap';const w=document.createElement('div');w.className='numberWheel';w.tabIndex=0;w.setAttribute('role','spinbutton');w.setAttribute('aria-label','數量');w.setAttribute('aria-valuemin','0');const max=Math.max(999,Number(v)||0);w.setAttribute('aria-valuemax',max);const frag=document.createDocumentFragment();for(let i=0;i<=max;i++){const d=document.createElement('div');d.textContent=i;frag.append(d);}w.append(frag);wrap.append(w);let last=Math.max(0,Number(v)||0);function paint(n,notify){w.children[last]?.classList.remove('chosen');w.children[n]?.classList.add('chosen');w.setAttribute('aria-valuenow',n);if(n!==last&&notify){cb(n);dirty=true;}last=n;}paint(last,false);requestAnimationFrame(()=>{w.scrollTop=last*36;w.addEventListener('scroll',()=>paint(Math.max(0,Math.min(max,Math.round(w.scrollTop/36))),true),{passive:true});});w.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();w.scrollTop=Math.max(0,Math.min(max,last+(e.key==='ArrowUp'?-1:1)))*36;}});return wrap;}
 function freqForm(f={}){const days=!f.type||f.type==='每天'?[1,2,3,4,5,6,7]:f.type==='指定星期'?String(f.days||'').split(',').map(Number):[];return `<div class="weekDays" id="sfDays">${[7,1,2,3,4,5,6].map((d,i)=>`<label><input type="checkbox" value="${d}" ${days.includes(d)?'checked':''}><span>${'日一二三四五六'[i]}</span></label>`).join('')}</div><small>可複選星期；全選代表每天。${f.type&&!['每天','指定星期'].includes(f.type)?'舊週期請重新選擇星期。':''}</small>`;}
 const readFreq=()=>{const days=[...$('sfDays').querySelectorAll('input:checked')].map(x=>x.value);if(!days.length)throw Error('請至少選擇一天');return {type:days.length===7?'每天':'指定星期',days:days.join(',')};};
@@ -3290,7 +3292,7 @@ for(const x of visibleStockItems){
   const ar=document.createElement('small');ar.textContent='小分頁：'+(x.area||'未分類');info.append(ar);showBarcode(info,x.code,x.barcode);
   row.append(info);
   const target=document.createElement('div');target.innerHTML='標準<strong>'+Number(x.target||0)+'</strong>';row.append(target);
-  const stock=document.createElement('div');stock.className='stock';stock.append(document.createTextNode('現貨'));stock.append(wheel(x.stock,n=>{x.stock=n;needEl.textContent=need(x);needEl.classList.toggle('zero',need(x)===0);}));row.append(stock);
+  const stock=document.createElement('div');stock.className='stock';stock.append(document.createTextNode('現貨'));stock.append(stockKeypad(x.stock,x.name,n=>{x.stock=n;needEl.textContent=need(x);needEl.classList.toggle('zero',need(x)===0);}));row.append(stock);
   const needBox=document.createElement('div');needBox.append(document.createTextNode('需訂'));const needEl=document.createElement('strong');needEl.className='need'+(need(x)===0?' zero':'');needEl.textContent=need(x);needBox.append(needEl);row.append(needBox);
   c.append(row);
 }
