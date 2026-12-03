@@ -2367,6 +2367,33 @@ db.auth.onAuthStateChange(() => {
 </style>
 
 <script>
+// Screenshot OCR: local browser worker, no order or activity writes.
+function gbScreenshotDraft(raw){
+ const t=raw.normalize('NFKC').replace(/\r/g,'').replace(/(?<=\p{Script=Han})[ \t]+(?=\p{Script=Han})/gu,'');
+ const lines=t.split('\n').map(x=>x.trim()).filter(Boolean);
+ const name=(lines.find(x=>/[\p{L}]/u.test(x)&&!/^([+]|原價|團購價|優惠|特價|活動日期|結單|開始)/.test(x))||'').replace(/^商品(?:名稱)?\s*[:：]\s*/,'');
+ const q=t.match(/\+\s*1\s*[=＝是為]\s*(\d+)\s*(?:包|件|個|支|盒|瓶|袋|組|入|碗|罐)/)||t.match(/(\d+)\s*(?:包|件|個|支|盒|瓶|袋|入|碗|罐)\s*(?:特價|優惠價|團購價|只要|[=＝])\s*\d+/);
+ const prices=[...t.matchAll(/(?:團購價|組合價|優惠價|特價|每組(?:售價)?|單價)\s*[:：]?\s*\$?\s*(\d+(?:\.\d+)?)\s*元?/g)].map(m=>m[1]);
+ const explicit=t.match(/\d+\s*(?:包|件|個|支|盒|瓶|袋|入|碗|罐)\s*(?:特價|優惠價|團購價|只要|[=＝])\s*(\d+(?:\.\d+)?)/);
+ const pp=[...new Set(prices.concat(explicit?[explicit[1]]:[]))];
+ const unit=t.match(/(?:單件|每件|每包|單價)\s*[:：]?\s*(\d+(?:\.\d+)?)\s*元/);
+ const dates=[...t.matchAll(/(20\d{2})[年\/.\-](\d{1,2})[月\/.\-](\d{1,2})日?/g)].map(m=>`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`);
+ const complex=/(?:^|\n)\s*\(?[A-Z]\)?[.、:：)\s]|混搭|第二件|打\s*\d+\s*折|折抵|買\s*\d+\s*送/i.test(t);
+ return {name,qty:q?q[1]:unit?'1':'',price:pp.length===1?pp[0]:unit&&!pp.length?unit[1]:'',start:dates.length===2?dates[0]:'',end:dates.length===2?dates[1]:'',complex};
+}
+let gbOCRLoader;
+function gbLoadOCR(){if(window.Tesseract?.createWorker)return Promise.resolve();if(!gbOCRLoader)gbOCRLoader=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>{script.remove();gbOCRLoader=null;reject(Error('文字辨識元件下載失敗'));};document.head.append(script);});return gbOCRLoader;}
+function gbScreenshotPanel(parent,apply,preorder=false){
+ const panel=document.createElement('details');panel.className='gbScreenshotPanel';panel.style.cssText='border:1px solid #ccd5cf;border-radius:12px;padding:12px;margin:10px 0';panel.innerHTML=`<summary style="font-weight:bold">📷 截圖辨識建立${preorder?'預購':'活動'}（測試版）</summary><small>選擇商品公告截圖；圖片在本機瀏覽器辨識，首次需下載中文辨識模型。請核對文字與價格，不會自動儲存。</small><input type="file" accept="image/*" data-ocr="file"><button type="button" data-ocr="read">辨識截圖</button><p data-ocr="status" role="status"></p><label>辨識原文（可修改或直接貼上文字）<textarea rows="5" data-ocr="raw"></textarea></label><button type="button" data-ocr="parse">整理成設定草稿</button><label>活動／商品名稱<input data-ocr="name" autocomplete="off"></label><label>每 +1 實際件數<input type="number" min="1" step="1" data-ocr="qty"></label><label>每 +1 售價（元）<input type="number" min="0" step="0.01" data-ocr="price"></label>${preorder?'':'<label>開始日期（不確定留空）<input type="date" data-ocr="start"></label><label>結單日期（不確定留空）<input type="date" data-ocr="end"></label><label>單件價格（若只賣整組可留空）<input type="number" min="0" step="0.01" data-ocr="unit"></label>'}<p data-ocr="warning"></p><button type="button" data-ocr="apply">確認並帶入設定（尚未儲存）</button>`;
+ parent.prepend(panel);const q=k=>panel.querySelector('[data-ocr="'+k+'"]');let complex=false,run=0;
+ function parse(){const d=gbScreenshotDraft(q('raw').value);for(const k of ['name','qty','price','start','end'])if(q(k))q(k).value=d[k];if(q('unit'))q('unit').value='';complex=d.complex;q('warning').textContent=complex?'偵測到可能有多商品／複雜優惠。此版只自動帶入名稱及單一固定組合；A/B/C、混搭、折扣等請依原文手動設定，不會猜測。':'請核對商品名稱、組數、價格及日期；未辨識欄位請自行填寫。';if(complex){q('qty').value='';q('price').value='';}}
+ q('parse').onclick=parse;
+ q('read').onclick=async()=>{const file=q('file').files[0];if(!file)return q('status').textContent='請先選擇截圖';const id=++run;q('read').disabled=true;q('apply').disabled=true;let worker;try{q('status').textContent='下載／載入繁體中文辨識模型…';await gbLoadOCR();worker=await Tesseract.createWorker(['chi_tra','eng'],1,{logger:m=>{if(id===run&&panel.isConnected)q('status').textContent=m.status==='recognizing text'?'辨識中 '+Math.round(m.progress*100)+'%':'準備文字辨識…';}});const {data}=await worker.recognize(file);if(id!==run||!panel.isConnected)return;q('raw').value=data.text||'';parse();q('status').textContent='辨識完成，請核對草稿。';}catch(e){q('status').textContent='辨識失敗，仍可貼上文字：'+e.message;}finally{if(worker)try{await worker.terminate();}catch{}q('read').disabled=false;q('apply').disabled=false;}};
+ q('apply').onclick=()=>{const d={name:q('name').value.trim(),qty:q('qty').value,price:q('price').value,start:q('start')?.value||'',end:q('end')?.value||'',unit:q('unit')?.value||'',complex};if(!d.name)return q('status').textContent='請確認商品名稱';if(!d.complex&&(!Number.isSafeInteger(Number(d.qty))||Number(d.qty)<1||d.price===''||!Number.isFinite(Number(d.price))||Number(d.price)<0))return q('status').textContent='請確認每組件數及價格';try{if(apply(d)===false)return;q('status').textContent='已帶入，請檢查下方設定再儲存。';panel.open=false;}catch(e){q('status').textContent=e.message;}};
+ return ()=>{run++;for(const k of ['raw','name','qty','price','start','end','unit','file'])if(q(k))q(k).value='';q('status').textContent='';q('warning').textContent='';complex=false;panel.open=false;};
+}
+</script>
+<script>
 (() => {
   if (typeof db === "undefined") return;
 
@@ -2612,10 +2639,22 @@ db.auth.onAuthStateChange(() => {
     el('qaManualName').value='';el('qaManualCode').value='';el('qaMessage').textContent='已加入本次活動，請設定價格';
   };
 
+  const ocrHost=document.createElement('div');box.querySelector('h2').after(ocrHost);
+  const resetOCR=gbScreenshotPanel(ocrHost,d=>{
+    if(box.editContext)throw Error('請在新增活動使用截圖辨識；避免覆蓋既有活動。');
+    if(el('qaName').value||box.querySelector('.qaCheck:checked')||el('qaUsePromo').checked){if(!confirm('將以草稿取代尚未儲存的活動設定，確定？'))return false;}
+    resetQuickForm(false);el('qaName').value=d.name;el('qaStart').value=d.start;el('qaEnd').value=d.end;
+    if(d.complex){el('qaMessage').textContent='請依截圖原文手動加入商品、代號與複雜優惠。';return;}
+    const existing=[...box.querySelectorAll('.quick-product')].find(r=>r.querySelector('.qaCheck').dataset.name===d.name);
+    if(existing){existing.querySelector('.qaCheck').checked=true;existing.querySelector('.qaCheck').onchange();}else addProduct({id:'manual-'+crypto.randomUUID(),product_name:d.name,product_code:'',manual:true});
+    const row=existing||el('qaProducts').lastElementChild,check=row.querySelector('.qaCheck');const qty=Number(d.qty);
+    row.querySelector('.qaPrice').value=qty===1?d.price:(d.unit||'0');row.querySelector('.qaSingle').checked=qty===1||d.unit!=='';
+    if(qty>1){el('qaUsePromo').checked=true;el('qaUsePromo').onchange();el('qaPromoGroups').replaceChildren();const g=addPromo(),f=k=>g.querySelector('[data-field="'+k+'"]');f('qaPromoType').value='bundle_price';f('qaMode').value='bundle';f('qaPromoCode').value='A';f('qaFixed').checked=true;f('qaQty').value=qty;f('qaValue').value=d.price;const c=[...g.querySelectorAll('.qaEligibleCheck')].find(x=>x.value===check.value);c.checked=true;c.parentElement.querySelector('.qaRequired').value=qty;c.onchange();g.dispatchEvent(new Event('change'));}updateSelected();filterProducts();el('qaMessage').textContent='截圖草稿已帶入，請確認日期及整組喊單設定。'+(qty>1?' 整組代號暫設 A，請用 A+1 測試。':'');
+  });
   let loaded = false, loading = false, browse = true;
   function filterProducts(){const keyword=el('qaSearch').value.trim().toLowerCase();for(const row of box.querySelectorAll('.quick-product'))row.hidden=!row.querySelector('.qaCheck').checked&&(!browse||!row.dataset.search.includes(keyword));}
   el('qaBrowse').onclick=()=>{browse=!browse;el('qaSearch').hidden=!browse;filterProducts();};
-  function resetQuickForm(){box.editContext=null;box.querySelector('h2').textContent='新增活動｜精簡設定';el('qaSave').textContent='儲存全部設定';el('qaName').value='';el('qaStart').value=today();el('qaEnd').value=today();el('qaNotes').value='';el('qaManualName').value='';el('qaManualCode').value='';el('qaSearch').value='';el('qaNewProduct').open=true;browse=true;el('qaSearch').hidden=false;for(const row of box.querySelectorAll('.quick-product')){if(row.dataset.manual){row.remove();continue;}row.querySelector('.qaCheck').checked=false;row.querySelector('.qaCompactProduct').hidden=true;row.querySelector('.qaPrice').value='';row.querySelector('.qaCode').value='';row.querySelector('.qaSingle').checked=true;}el('qaUsePromo').checked=false;el('qaPromoFields').hidden=true;window.resetQuickPromos();updateSelected();filterProducts();}
+  function resetQuickForm(clearOCR=true){if(clearOCR)resetOCR();ocrHost.hidden=false;box.editContext=null;box.querySelector('h2').textContent='新增活動｜精簡設定';el('qaSave').textContent='儲存全部設定';el('qaName').value='';el('qaStart').value=today();el('qaEnd').value=today();el('qaNotes').value='';el('qaManualName').value='';el('qaManualCode').value='';el('qaSearch').value='';el('qaNewProduct').open=true;browse=true;el('qaSearch').hidden=false;for(const row of box.querySelectorAll('.quick-product')){if(row.dataset.manual){row.remove();continue;}row.querySelector('.qaCheck').checked=false;row.querySelector('.qaCompactProduct').hidden=true;row.querySelector('.qaPrice').value='';row.querySelector('.qaCode').value='';row.querySelector('.qaSingle').checked=true;}el('qaUsePromo').checked=false;el('qaPromoFields').hidden=true;window.resetQuickPromos();updateSelected();filterProducts();}
   async function loadQuickProducts(){
     if (loaded) return true;
 
@@ -2647,7 +2686,7 @@ db.auth.onAuthStateChange(() => {
     if(!await loadQuickProducts())throw Error('商品讀取失敗');
     const [pr,pm]=await Promise.all([db.from('activity_products').select('*,products(product_name,product_code)').eq('activity_id',a.id),db.from('promotions').select('*').eq('activity_id',a.id)]);if(pr.error)throw pr.error;if(pm.error)throw pm.error;
     const allProducts=pr.data||[],allPromos=pm.data||[];const lr=allPromos.length?await db.from('promotion_products').select('*').in('promotion_id',allPromos.map(p=>p.id)):{data:[]};if(lr.error)throw lr.error;
-    box.editContext={activity:a,products:allProducts,promos:allPromos,links:lr.data||[]};
+    box.editContext={activity:a,products:allProducts,promos:allPromos,links:lr.data||[]};ocrHost.hidden=true;
     el('qaName').value=a.activity_name||'';el('qaStart').value=a.start_date||'';el('qaEnd').value=a.end_date||'';el('qaNotes').value=a.notes||'';
     for(const p of allProducts.filter(p=>p.is_available!==false)){let row=[...box.querySelectorAll('.quick-product')].find(r=>String(r.querySelector('.qaCheck').value)===String(p.product_id));if(!row){addProduct({id:p.product_id,product_name:p.products?.product_name||'商品',product_code:p.products?.product_code||''});row=el('qaProducts').lastElementChild;}row.querySelector('.qaCheck').checked=true;row.querySelector('.qaCompactProduct').hidden=false;row.querySelector('.qaPrice').value=p.activity_price??'';row.querySelector('.qaCode').value=p.option_code||'';row.querySelector('.qaSingle').checked=p.allow_single_purchase!==false;}
     const activePromos=allPromos.filter(p=>p.is_active!==false);el('qaPromoGroups').replaceChildren();for(const p of activePromos){const g=addPromo(),f=k=>g.querySelector('[data-field="'+k+'"]');g.dataset.editId=p.id;f('qaPromoType').value=p.promotion_type;f('qaPromoType').onchange();f('qaQty').value=p.min_quantity;f('qaValue').value=({bundle_price:p.bundle_price,discount_rate:p.discount_rate==null?'':Number(p.discount_rate)*100,second_item_price:p.second_item_price,discount_amount:p.discount_amount})[p.promotion_type]??'';f('qaPromoCode').value=p.option_code||'';f('qaMode').value=p.purchase_mode||'automatic';f('qaMix').checked=!!p.allow_mix;f('qaRepeat').checked=!!p.repeat_discount;const links=box.editContext.links.filter(l=>String(l.promotion_id)===String(p.id)&&l.is_active!==false);f('qaFixed').checked=links.some(l=>l.required_quantity!=null);for(const c of g.querySelectorAll('.qaEligibleCheck')){const ap=allProducts.find(x=>String(x.product_id)===String(c.value));const l=links.find(x=>String(x.activity_product_id)===String(ap?.id));c.checked=!!l;if(l?.required_quantity!=null)c.parentElement.querySelector('.qaRequired').value=l.required_quantity;c.onchange();}g.dispatchEvent(new Event('change'));g.open=false;}
@@ -2664,6 +2703,7 @@ db.auth.onAuthStateChange(() => {
   db.auth.onAuthStateChange((event, session) => {
     if (!session) {
       loaded = false;
+      resetOCR();
       box.editContext=null;
       box.hidden = true;
       el("qaProducts").replaceChildren();
@@ -3280,7 +3320,7 @@ if(tab==='用品設定'){
   return;
 }
 if(tab==='待訂清單'){
-  const items=state.items.filter(pending);
+  const items=state.items.filter(x=>eligible(x.freq)&&pending(x));
   const lines=items.map(x=>`${x.area}｜${x.name} ${need(x)}${x.unit}｜品號：${x.code||'—'}${x.barcode?'｜條碼：'+x.barcode:''}`);
   if(!items.length){const empty=document.createElement('p');empty.textContent='目前沒有需要訂貨的用品';c.append(empty);return;}
   for(const x of items){
@@ -3305,8 +3345,8 @@ const categories=[...new Set([...(state.areas||[]).filter(Boolean),...state.item
 if(stockArea!==null&&!categories.includes(stockArea))stockArea=null;
 const stockTabs=document.createElement('div');stockTabs.className='shopTabs';stockTabs.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:10px 0';stockTabs.setAttribute('aria-label','庫存小分頁');c.append(stockTabs);
 for(const a of [null,...categories]){const b=button(stockTabs,a===null?'全部':a,()=>{stockArea=a;render();});b.className=a===stockArea?'active':'';b.setAttribute('aria-pressed',String(a===stockArea));b.style.cssText='flex:0 0 auto;width:auto;min-width:0;margin:0;padding:9px 12px';}
-const visibleStockItems=(stockArea===null?categories:[stockArea]).flatMap(a=>supplySettingsItems(a));
-if(!visibleStockItems.length){const empty=document.createElement('p');empty.textContent=state.items.length?'這個小分頁目前沒有用品':'目前沒有用品，請先到「用品設定」新增';c.append(empty);}
+const visibleStockItems=(stockArea===null?categories:[stockArea]).flatMap(a=>supplySettingsItems(a)).filter(x=>eligible(x.freq));
+if(!visibleStockItems.length){const empty=document.createElement('p');empty.textContent=state.items.length?'這個小分頁今天沒有需要盤點的用品':'目前沒有用品，請先到「用品設定」新增';c.append(empty);}
 for(const x of visibleStockItems){
   const row=document.createElement('div');row.className='shopRow';
   if(x.photo){const img=document.createElement('img');img.className='supplyPhoto';img.alt=x.name+'照片';row.append(img);photo(x,img);}
@@ -3647,6 +3687,11 @@ window.showPreorders=async host=>{
  editor.addEventListener('input',invalidate);editor.addEventListener('change',invalidate);
  function addGroup(){const g=document.createElement('details');g.open=true;g.style.cssText='border:1px solid #ccd5cf;padding:10px;border-radius:10px;margin:8px 0';g.innerHTML=`<summary>優惠組合</summary><label>代號<input class="bpCode" placeholder="A" autocomplete="off"></label><label>組合價格<input class="bpPrice" type="number" min="1" step="1"></label><div class="bpItems"></div><button type="button" class="bpAdd">＋ 加入商品</button><button type="button" class="bpRemove">移除此組</button>`;const items=g.querySelector('.bpItems');function addItem(){const d=document.createElement('div');d.style.cssText='display:grid;grid-template-columns:2fr 1fr auto;gap:6px;align-items:end';d.innerHTML='<label>商品名稱<input class="bpName" autocomplete="off"></label><label>每組數量<input class="bpQty" type="number" min="1" step="1" value="1"></label><button type="button" style="width:auto">×</button>';d.querySelector('button').onclick=()=>{d.remove();invalidate();};items.append(d);invalidate();}g.querySelector('.bpAdd').onclick=addItem;g.querySelector('.bpRemove').onclick=()=>{g.remove();invalidate();};g.addEventListener('input',()=>{g.querySelector('summary').textContent=[g.querySelector('.bpCode').value,...[...items.children].map(d=>d.querySelector('.bpName').value+' × '+d.querySelector('.bpQty').value),g.querySelector('.bpPrice').value+'元'].filter(Boolean).join('｜');});q('groups').append(g);addItem();}
  q('add').onclick=()=>{for(const g of q('groups').children)g.open=false;addGroup();};q('mode').onchange=()=>{const b=q('mode').value==='bundle';q('single').hidden=b;q('bundle').hidden=!b;q('raw').placeholder=b?'王小姐 A+1\n陳小姐 B+2':'王小姐+1\n陳小姐+2';if(b&&!q('groups').children.length)addGroup();invalidate();};
+ gbScreenshotPanel(editor,d=>{
+ if(q('name').value||q('raw').value||q('price').value||q('groups').children.length){if(!confirm('帶入截圖草稿？既有喊單文字保留，請重新確認組合及價格。'))return false;}
+ q('name').value=d.name;if(d.complex){q('mode').value='bundle';q('mode').onchange();return;}
+ if(Number(d.price)<=0)throw Error('預購組合價格須大於零');q('mode').value='single';q('mode').onchange();q('unitQty').value=d.qty;q('price').value=d.price;invalidate();
+ },true);
  function positive(v,label){const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error(label+'須為正整數');return n;}
  q('preview').onclick=()=>{invalidate();try{const name=q('name').value.trim();if(!name)throw Error('請填商品／活動名稱');const bundle=q('mode').value==='bundle',codes=new Map();if(bundle){for(const g of q('groups').children){const code=g.querySelector('.bpCode').value.trim().toUpperCase();if(!/^[A-Z]$/.test(code)||codes.has(code))throw Error('請填不重複的 A–Z 組合代號');const price=positive(g.querySelector('.bpPrice').value,'組合價格');const items=[...g.querySelector('.bpItems').children].map(d=>{const name=d.querySelector('.bpName').value.trim();if(!name)throw Error('請填組合商品名稱');return {name,code:'',qty:positive(d.querySelector('.bpQty').value,'每組數量')};});if(!items.length)throw Error('請加入組合商品');codes.set(code,{price,items});}if(!codes.size)throw Error('請新增組合');}else codes.set('',{price:positive(q('price').value,'每組售價'),items:[{name,code:'',qty:positive(q('unitQty').value,'每組件數')}]});
  const raw=q('raw').value.trim();if(!raw)throw Error('請貼上喊單');const rows=new Map(),issues=[];let separators=0;
