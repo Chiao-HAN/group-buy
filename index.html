@@ -64,7 +64,7 @@ html:not([data-gb-view="home"]) #homeOrderStats { display:none !important; }
 <body>
 <main>
 <h1>團購訂單小幫手</h1>
-<p id="gbBuildVersion" style="font-size:12px;color:#527c65;margin:4px 0 12px">12/08 直存修正版 R3</p>
+<p id="gbBuildVersion" style="font-size:12px;color:#527c65;margin:4px 0 12px">12/08 R4｜無代號 +1 修正</p>
 <p>讓團購管理更簡單</p>
 <form id="login">
 <label>電子郵件</label>
@@ -1783,8 +1783,10 @@ db.auth.onAuthStateChange(() => {
       if (links.error) throw links.error;
       if (current !== revision) return;
       const codes = new Map();
-
+      const legacyBare = (products.data||[]).length===1 && (promotions.data||[]).filter(p=>p.purchase_mode==='bundle'&&p.promotion_type==='bundle_price').length===1;
+      const isBare = v=>/^\s*\+\s*1\s*$/.test(String(v||'').normalize('NFKC'));
       function addCode(code, item) {
+        if(legacyBare && isBare(code))return;
         if (!code) return;
         code = code.trim().toUpperCase();
 
@@ -1818,7 +1820,7 @@ db.auth.onAuthStateChange(() => {
       const defaults = available.filter(p=>!String(p.option_code||"").trim());
       const defaultProduct = defaults.length===1 ? defaults[0] : available.length===1 ? available[0] : null;
       if(defaultProduct) codes.set('', {name:defaultProduct.products?.product_name||'商品',price:Number(defaultProduct.activity_price),id:defaultProduct.id,single:true,supported:true});
-      const uncodedBundles=(promotions.data||[]).filter(p=>p.purchase_mode==='bundle'&&p.promotion_type==='bundle_price'&&!String(p.option_code||'').trim()&&p.bundle_price!=null).map(p=>({name:p.promotion_name,price:Number(p.bundle_price),components:window.bundleComponents(p,links.data,products.data),supported:true})).filter(x=>x.components?.length);
+      const uncodedBundles=(promotions.data||[]).filter(p=>p.purchase_mode==='bundle'&&p.promotion_type==='bundle_price'&&(!String(p.option_code||'').trim()||(legacyBare&&isBare(p.option_code)))&&p.bundle_price!=null).map(p=>({name:p.promotion_name,price:Number(p.bundle_price),components:window.bundleComponents(p,links.data,products.data),supported:true})).filter(x=>x.components?.length);
       if(uncodedBundles.length===1)codes.set('',uncodedBundles[0]);
       else if(uncodedBundles.length>1)throw Error('有多組無代號優惠，請設定不同代號');
       else if(!available.length){const bundles=[...codes.values()].filter(x=>x.supported&&x.components?.length);if(bundles.length===1)codes.set('',bundles[0]);}
@@ -1850,7 +1852,7 @@ db.auth.onAuthStateChange(() => {
         const pattern =
           /([A-Z0-9]{1,8})\s*\+\s*(\d+)/gi;
 
-        const bare = line.match(/^(.+?)\s+\+\s*(\d+)$/)||(!/[A-Z0-9]\s*\+/i.test(line)?line.match(/^(.+?)\+\s*(\d+)$/):null);
+        const bare = line.match(/^(.+?)\s+\+\s*(\d+)$/)||((codes.size===1&&codes.has('')||!/[A-Z0-9]\s*\+/i.test(line))?line.match(/^(.+?)\+\s*(\d+)$/):null);
         const matches = bare ? [Object.assign([bare[0].slice(bare[1].length), "", bare[2]], {index:bare[1].length})] : [...line.matchAll(pattern)];
         const errors = [];
         let subtotal = 0;
@@ -2806,6 +2808,20 @@ function gbTextPanel(parent,apply,preorder=false,quick=null){
     }
     if(!rows.length && el('qaUsePromo').checked){msg.textContent='優惠需要商品，請直接新增商品名稱後加入活動';return;}
 
+    // R4: bare +1 is a quantity, never a product/promotion option code.
+    const promoGroups=[...box.querySelectorAll('.qaPromoGroup')];
+    const bareCode=v=>/^\s*\+\s*1\s*$/.test(String(v||'').normalize('NFKC'));
+    if(rows.length===1 && el('qaUsePromo').checked && promoGroups.length===1){
+      const g=promoGroups[0], f=k=>g.querySelector('[data-field="'+k+'"]');
+      const pc=rows[0].querySelector('.qaCode'), gc=f('qaPromoCode');
+      if(f('qaPromoType').value==='bundle_price' && (!gc.value.trim()||bareCode(gc.value))){
+        if(bareCode(pc.value))pc.value='';
+        if(bareCode(gc.value)||f('qaFixed').checked||f('qaMode').value==='bundle'||!rows[0].querySelector('.qaSingle').checked){
+          gc.value='';f('qaMode').value='bundle';f('qaFixed').checked=false;
+          for(const c of g.querySelectorAll('.qaEligibleCheck'))c.checked=c.value===rows[0].querySelector('.qaCheck').value;
+        }
+      }
+    }
     const codes = new Set();
     const products = [];
 
@@ -3628,8 +3644,10 @@ window.repriceEditedOrder=async(activity,items)=>{const money=n=>Math.round((n+N
       if (links.error) throw links.error;
 
       const codes = new Map();
-
+      const legacyBare = (products.data||[]).length===1 && (promotions.data||[]).filter(p=>p.purchase_mode==='bundle'&&p.promotion_type==='bundle_price').length===1;
+      const isBare = v=>/^\s*\+\s*1\s*$/.test(String(v||'').normalize('NFKC'));
       function addCode(code, item) {
+        if(legacyBare && isBare(code))return;
         if (!code) return;
         code = code.trim().toUpperCase();
 
@@ -3663,7 +3681,7 @@ window.repriceEditedOrder=async(activity,items)=>{const money=n=>Math.round((n+N
       const defaults = available.filter(p=>!String(p.option_code||"").trim());
       const defaultProduct = defaults.length===1 ? defaults[0] : available.length===1 ? available[0] : null;
       if(defaultProduct) codes.set('', {name:defaultProduct.products?.product_name||'商品',price:Number(defaultProduct.activity_price),id:defaultProduct.id,single:true,supported:true});
-      const uncodedBundles=(promotions.data||[]).filter(p=>p.purchase_mode==='bundle'&&p.promotion_type==='bundle_price'&&!String(p.option_code||'').trim()&&p.bundle_price!=null).map(p=>({name:p.promotion_name,price:Number(p.bundle_price),components:window.bundleComponents(p,links.data,products.data),supported:true})).filter(x=>x.components?.length);
+      const uncodedBundles=(promotions.data||[]).filter(p=>p.purchase_mode==='bundle'&&p.promotion_type==='bundle_price'&&(!String(p.option_code||'').trim()||(legacyBare&&isBare(p.option_code)))&&p.bundle_price!=null).map(p=>({name:p.promotion_name,price:Number(p.bundle_price),components:window.bundleComponents(p,links.data,products.data),supported:true})).filter(x=>x.components?.length);
       if(uncodedBundles.length===1)codes.set('',uncodedBundles[0]);
       else if(uncodedBundles.length>1)throw Error('有多組無代號優惠，請設定不同代號');
       else if(!available.length){const bundles=[...codes.values()].filter(x=>x.supported&&x.components?.length);if(bundles.length===1)codes.set('',bundles[0]);}
