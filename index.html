@@ -3259,8 +3259,9 @@ function go(name,source,b){
  current=name;buttons.forEach(x=>x.classList.toggle('active',x===b));nav.classList.add('collapsed');nav.querySelector('#navToggle').textContent='☰ '+name;
 }
 function group(label,entries){if(label){const h=document.createElement('small');h.textContent=label;items.append(h);}for(const [name,src] of entries){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>go(name,src,b);items.append(b);buttons.push(b);}}
+window.openCombinedNotices=()=>{const b=buttons.find(x=>x.textContent==='到貨與取貨管理');if(!b)return;if(current!=='到貨與取貨管理')b.click();if(current==='到貨與取貨管理')window.showCombinedArrival(note,'待通知');};
 const find=t=>original.find(b=>b.textContent.includes(t));
-group('',[['首頁',null]]);group('團購管理',['團購活動','喊單匯入','客人訂單'].map(t=>[t,find(t)]));group('訂貨管理',[['團購訂貨清單',null],['門市自用品',null]]);group('到貨與出貨',['預購商品','到貨與取貨管理','標籤列印','到貨通知','條碼結帳'].map(t=>[t,find(t)]));
+group('',[['首頁',null]]);group('團購管理',['團購活動','喊單匯入','客人訂單'].map(t=>[t,find(t)]));group('訂貨管理',[['團購訂貨清單',null],['門市自用品',null]]);group('到貨與出貨',['預購商品','到貨與取貨管理','標籤列印','條碼結帳'].map(t=>[t,find(t)]));
 for(const id of ['productBack','actBack'])document.getElementById(id).addEventListener('click',()=>{current='';buttons.forEach(b=>b.classList.remove('active'));});
 const quick=document.getElementById('quickActivity');for(const d of quick.querySelectorAll(':scope > details')){d.hidden=false;d.open=true;}
 // Keep the sidebar hidden before login, without changing existing auth handlers.
@@ -3783,9 +3784,9 @@ function notificationText(row){
 }
 window.showArrivalManager=async host=>{
   host.replaceChildren();
-  const activity=document.createElement('select');
-  const help=document.createElement('p');help.textContent='以客人為主記錄到貨；可分批累計。全部到齊後才會出現在「到貨通知」。';
-  const list=document.createElement('div');host.append(help,activity,list);list.textContent='讀取中…';
+  const activity=document.createElement('select'),search=document.createElement('input');search.placeholder='搜尋客人姓名／商品名稱';
+  const help=document.createElement('p');help.textContent='以客人為主記錄到貨；可分批累計。全部到齊後才會出現在「待通知」。';
+  const list=document.createElement('div');host.append(help,activity,search,list);list.textContent='讀取中…';
   try{
     let w=await read();
     const a=await db.from('activities').select('id,activity_name').order('created_at',{ascending:false});if(a.error)throw a.error;
@@ -3794,8 +3795,8 @@ window.showArrivalManager=async host=>{
     const batches=w.data.customerBatches||[],ids=new Set(batches.map(b=>String(b.activity))),first=(a.data||[]).find(x=>ids.has(String(x.id)));if(first)activity.value=first.id;
     async function render(){
       list.replaceChildren();const aid=String(activity.value||'');if(!aid){list.textContent='請先選擇活動';return;}
-      const rows=[];for(const b of w.data.customerBatches||[])if(String(b.activity)===aid)for(const r of b.rows||[])if(!r.cancelled)rows.push({b,r});
-      if(!rows.length){list.textContent='這個活動尚無有效訂單';return;}
+      const rows=[];for(const b of w.data.customerBatches||[])if(String(b.activity)===aid)for(const r of b.rows||[])if(!r.cancelled&&!r.pickedUpAt&&!rowReady(r)&&(!search.value.trim()||(r.customer+' '+customerItemTotals(r).map(i=>i.name).join(' ')).toLowerCase().includes(search.value.trim().toLowerCase())))rows.push({b,r});
+      if(!rows.length){list.textContent='沒有符合的待到貨訂單';return;}
       for(const {b,r} of rows){
         const card=document.createElement('div');card.style.cssText='border:1px solid #ccd5cf;border-radius:12px;padding:12px;margin:10px 0';
         const h=document.createElement('h3');h.textContent=r.customer+(rowReady(r)?'｜✅ 已全到':'');card.append(h);const inputs=[];
@@ -3814,13 +3815,13 @@ window.showArrivalManager=async host=>{
             tr.arrival={...(tr.arrival||{})};for(const x of adds)if(x.n>0)tr.arrival[x.i.key]=Number(tr.arrival[x.i.key]||0)+x.n;
             tr.arrivalAudit=[...(tr.arrivalAudit||[]),{date:new Date().toISOString(),items:adds.filter(x=>x.n>0).map(x=>({key:x.i.key,name:x.i.name,qty:x.n}))}];
             const ready=customerItemTotals(tr).every(i=>arrivalQty(tr,i.key)>=i.qty);if(ready&&!tr.readyAt)tr.readyAt=new Date().toISOString();
-            await write(latest);alert(ready?'✅ 已全部到齊，可到「到貨通知」通知客人':'✓ 本次到貨已記錄');w=await read();await render();
+            await write(latest);alert(ready?'✅ 已全部到齊，可切換至「待通知」通知客人':'✓ 本次到貨已記錄');w=await read();await render();
           }catch(e){alert(e.message);save.disabled=false;}};
         }
         list.append(card);
       }
     }
-    activity.onchange=render;await render();
+    activity.onchange=render;search.oninput=render;await render();
   }catch(e){list.textContent='讀取失敗：'+e.message;}
 };
 function noticeHistory(row){
@@ -3937,7 +3938,7 @@ window.refreshLatestNotifications=async()=>{
     }
   }catch(e){latestBody.textContent='通知讀取失敗：'+e.message;}
 };
-const openNotices=document.createElement('button');openNotices.textContent='查看到貨通知';const homeArrival=document.createElement('section');homeArrival.id='homeArrivalNotifications';homeArrival.hidden=true;homeArrival.style.cssText='margin-top:12px;padding:14px;border:1px solid #d9e4dc;border-radius:14px;background:#fff';latestPanel.insertAdjacentElement('afterend',homeArrival);openNotices.onclick=async()=>{homeArrival.hidden=!homeArrival.hidden;if(!homeArrival.hidden){homeArrival.innerHTML='<h2 style=\"font-size:20px;margin:0 0 8px\">💬 到貨通知</h2><div id=\"homeArrivalBody\"></div>';const body=homeArrival.querySelector('#homeArrivalBody');await window.showArrivalNotifications(body);homeArrival.scrollIntoView({behavior:'smooth',block:'start'});}};latestPanel.append(openNotices);
+const openNotices=document.createElement('button');openNotices.textContent='查看到貨通知';const homeArrival=document.createElement('section');homeArrival.id='homeArrivalNotifications';homeArrival.hidden=true;homeArrival.style.cssText='margin-top:12px;padding:14px;border:1px solid #d9e4dc;border-radius:14px;background:#fff';latestPanel.insertAdjacentElement('afterend',homeArrival);openNotices.onclick=()=>window.openCombinedNotices?.();latestPanel.append(openNotices);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.refreshLatestNotifications?.();});
 db.auth.onAuthStateChange(()=>setTimeout(()=>window.refreshLatestNotifications?.(),0));
 setTimeout(()=>window.refreshLatestNotifications?.(),0);
@@ -4101,12 +4102,17 @@ window.showFulfillmentCheck=async host=>{
 
 // 跨活動取貨：只結算本次勾選且已到齊的訂單
 window.showCrossPickup=async host=>{
- host.replaceChildren();let w=await wsRead(),acts=await activityMap();const search=document.createElement('input');search.placeholder='搜尋客人姓名';const list=document.createElement('div');host.append(search,list);
- function render(){list.replaceChildren();const keyword=search.value.trim();if(!keyword){list.textContent='請輸入客人姓名，再核對同一位客人的訂單。';return;}const candidates=activeRows(w.data).filter(x=>!x.r.pickedUpAt&&x.r.customer.includes(keyword));const chosen=[];const sum=document.createElement('p'),finish=document.createElement('button');finish.textContent='確認本次取貨及收款';finish.disabled=true;
+ host.replaceChildren();let w=await wsRead(),acts=await activityMap();const search=document.createElement('input');search.placeholder='搜尋客人姓名／商品名稱';const list=document.createElement('div');host.append(search,list);
+ function render(){list.replaceChildren();const keyword=search.value.trim();if(!keyword){list.textContent='請輸入客人姓名，再核對同一位客人的訂單。';return;}const candidates=activeRows(w.data).filter(x=>!x.r.pickedUpAt&&readyFor(x)&&(x.r.customer+' '+totals(x.r).map(i=>i.name).join(' ')).toLowerCase().includes(keyword.toLowerCase()));const chosen=[];const sum=document.createElement('p'),finish=document.createElement('button');finish.textContent='確認本次取貨及收款';finish.disabled=true;
  function calc(){const on=chosen.filter(x=>x.cb.checked);sum.textContent='本次應收現金：'+on.reduce((n,x)=>n+cashFor(x.x),0)+' 元';finish.disabled=!on.length||new Set(on.map(v=>v.x.r.customer+'|'+(v.x.r.noticeSource||'LINE'))).size!==1;}
  for(const area of ['常溫','冷藏','冷凍','未分類']){const rs=candidates.filter(x=>storageFor(x,acts)===area);if(!rs.length)continue;const h=document.createElement('h3');h.textContent=area;list.append(h);for(const x of rs){const lab=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.disabled=!readyFor(x);cb.onchange=calc;lab.append(cb,document.createTextNode(' '+x.r.customer+'｜'+(x.r.noticeSource||'LINE')+'｜'+(x.b.name||'活動')+'｜'+totals(x.r).map(i=>i.name+'×'+i.qty).join('、')+'｜'+(!readyFor(x)?'尚未到齊':cashFor(x)?'收現金'+cashFor(x)+'元':'已結帳／無需收款')));list.append(lab);chosen.push({x,cb});}}
  if(!candidates.length)list.textContent='沒有符合的未取貨訂單';list.append(sum,finish);calc();finish.onclick=async()=>{const on=chosen.filter(x=>x.cb.checked);if(!on.length||!confirm('已確認是同一位客人、商品全部核對且實際收款 '+on.reduce((n,x)=>n+cashFor(x.x),0)+' 元？'))return;finish.disabled=true;try{const latest=await wsRead();if((latest.row?.revision??0)!==(w.row?.revision??0))throw Error('資料已更新，請重新搜尋');const now=new Date().toISOString();for(const {x} of on){const b=latest.data.customerBatches.find(b=>b.id===x.b.id),r=b?.rows.find(r=>r.customer===x.r.customer&&!r.cancelled);if(!r||r.pickedUpAt||!readyFor({b,r}))throw Error('訂單狀態已變更');if(cashFor({b,r})>0)r.cashReceivedAt=now;r.pickedUpAt=now;r.fulfillmentCheck={items:Object.fromEntries(totals(r).map(i=>[i.key,true])),completedAt:now};r.audit=[...(r.audit||[]),{type:'跨活動取貨完成',date:now,amount:r.amount,lines:r.lines}];}await wsWrite(latest);w=await wsRead();render();await window.refreshLatestNotifications?.();}catch(e){alert(e.message);calc();}};
  }search.oninput=render;render();
+};
+
+window.showPickupHistory=async host=>{
+ host.replaceChildren();const search=document.createElement('input'),list=document.createElement('div');search.placeholder='搜尋客人姓名／商品名稱';host.append(search,list);list.textContent='讀取中…';const w=await wsRead(),acts=await activityMap();
+ function render(){list.replaceChildren();const q=search.value.trim().toLowerCase();const rows=activeRows(w.data).filter(x=>x.r.pickedUpAt).sort((a,b)=>String(b.r.pickedUpAt).localeCompare(String(a.r.pickedUpAt)));let n=0;for(const x of rows){const name=acts.map.get(String(x.b.activity))?.activity_name||x.b.name||'預購商品',items=totals(x.r).map(i=>i.name+' × '+i.qty).join('、');if(q&&!(x.r.customer+' '+name+' '+items).toLowerCase().includes(q))continue;n++;const card=document.createElement('div');card.style.cssText='border:1px solid #ccd5cf;border-radius:12px;padding:12px;margin:10px 0';for(const [tag,t] of [['h3',x.r.customer+'｜已取貨'],['p',name+'｜'+storageFor(x,acts)],['p',items],['p','訂單金額 '+x.r.amount+' 元｜'+(x.r.barcodeCheckout?.completedAt?'提前結帳':x.r.cashReceivedAt?'已收現金':'未記錄收款方式')],['small','取貨時間：'+new Date(x.r.pickedUpAt).toLocaleString('zh-TW')]]){const e=document.createElement(tag);e.textContent=t;card.append(e);}list.append(card);}if(!n)list.textContent='沒有符合的已取貨紀錄';}search.oninput=render;render();
 };
 
 // 標籤列印：76x130mm 六格版（2欄×3列），每格文字向右旋轉90度，預設18pt，可多選客人
@@ -4161,10 +4167,10 @@ window.showOrderStats=async host=>{
 </script>
 
 <script>
-window.showCombinedArrival=async function(host){
- host.replaceChildren(); const bar=document.createElement('div'),body=document.createElement('div');bar.className='shopTabs';host.append(bar,body);
- const choices=[['待到貨',window.showArrivalManager],['待取貨（跨活動）',window.showCrossPickup],['出貨核對',window.showFulfillmentCheck],['取貨紀錄',window.showCustomerOrders]];
- for(const [label,fn] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{for(const x of bar.children)x.classList.toggle('active',x===b);const pane=document.createElement('div');body.replaceChildren(pane);Promise.resolve(fn(pane)).catch(e=>pane.textContent=e.message);};bar.append(b);}bar.firstChild.click();
+window.showCombinedArrival=async function(host,initial='待到貨'){
+ host.replaceChildren(); const bar=document.createElement('div'),body=document.createElement('div');bar.className='shopTabs';bar.style.cssText='display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px';bar.setAttribute('aria-label','到貨與取貨流程');host.append(bar,body);
+ const choices=[['待到貨',window.showArrivalManager],['待通知',window.showArrivalNotifications],['待取貨',async pane=>{const main=document.createElement('div'),details=document.createElement('details'),summary=document.createElement('summary'),extra=document.createElement('div');summary.textContent='原有逐項出貨核對';details.append(summary,extra);pane.append(main,details);details.addEventListener('toggle',()=>{if(details.open)window.showFulfillmentCheck(extra).catch(e=>extra.textContent=e.message);});await window.showCrossPickup(main);}],['已取貨',window.showPickupHistory]];
+ for(const [label,fn] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{for(const x of bar.children){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));}const pane=document.createElement('div');body.replaceChildren(pane);Promise.resolve(fn(pane)).catch(e=>pane.textContent=e.message);};bar.append(b);}([...bar.children].find(b=>b.textContent===initial)||bar.firstChild).click();
 };
 </script>
 </body></html>
